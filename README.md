@@ -1,8 +1,10 @@
-# rustyrian
+# OpenRustyrian2000
 
 A faithful, function-by-function Rust port of
-[OpenTyrian](https://github.com/opentyrian/opentyrian), verified against the
-original C at every step.
+[OpenTyrian2000](https://github.com/KScl/opentyrian2000), built on the
+[rustyrian](https://github.com/Modusmundi/rustyrian) port of OpenTyrian and
+verified against the original C the same way, at every step. The port is in
+progress.
 
 Until the port is signed off, behaviour is meant to be identical to upstream
 OpenTyrian (pinned at `26e40a2`), frame for frame, sample for sample, and file
@@ -32,8 +34,8 @@ SDL2 development headers (`brew install sdl2-compat pkg-config` on macOS;
 `apt install clang-18 libclang-18-dev libsdl2-dev` on Debian/Ubuntu).
 
 ```sh
-git clone --recurse-submodules https://github.com/Modusmundi/rustyrian
-cd rustyrian
+git clone --recurse-submodules https://github.com/Modusmundi/openrustyrian2000
+cd openrustyrian2000
 cargo xtask fetch-data        # freeware Tyrian 2.1 data into data/, verified by SHA-256
 cargo nextest run --workspace
 ```
@@ -54,7 +56,7 @@ cargo xtask parity journey-save-load          # C vs Rust: traces, user dirs, fi
 cargo xtask bench-ratio                       # Rust/C headless throughput, fails below 0.90
 cargo xtask crossplay                         # a C and a Rust peer play netplay over 127.0.0.1
 cargo xtask coverage && cargo xtask check-trace
-cargo xtask shipped-trace demo-menu --binary target/release/rustyrian  # shipped binary, headless, as the runners run
+cargo xtask shipped-trace demo-menu --binary target/release/openrustyrian2000  # shipped binary, headless, as the runners run
 cargo xtask trace-cmp target/parity/demo-menu/c.jsonl target/shipped/demo-menu/rust.jsonl
 cargo run -p rustyrian-oracle --example contact_sheet -- target/contact   # C|Rust image pairs
 cargo xtask fuzz-seed && (cd fuzz && cargo +nightly fuzz run net_session)
@@ -71,14 +73,14 @@ a universal macOS app, Windows x86_64 and aarch64), each smoke-tested on its
 own OS, plus `SHA256SUMS`, a CycloneDX SBOM and build-provenance attestations,
 in a draft GitHub release.
 
-The title screen shows `rustyrian-<version>` (both engines), so the version
+The title screen shows `openrustyrian2000-<version>` (both engines), so the version
 bump commit also re-blesses the packaged-smoke golden:
 `cargo xtask parity demo-menu --bless`. Locally:
 
 ```sh
 cargo xtask package --target x86_64-unknown-linux-gnu        # cargo auditable build + archive in target/package
 cargo xtask package --target universal-apple-darwin \
-  --binary arm64/rustyrian --binary x86_64/rustyrian         # lipo + Rustyrian.app
+  --binary arm64/openrustyrian2000 --binary x86_64/openrustyrian2000         # lipo + OpenRustyrian2000.app
 cargo xtask trace-cmp tests/golden/demo-menu.jsonl t.jsonl  # packaged-smoke comparison
 cargo xtask changelog                                        # CHANGELOG.md via git-cliff (cliff.toml)
 ```
@@ -94,7 +96,7 @@ is the traceability gate run in CI.
 
 ## Licenses
 
-rustyrian is GPL-2.0-or-later, like OpenTyrian; individual modules keep the
+OpenRustyrian2000 is GPL-2.0-or-later, like OpenTyrian; individual modules keep the
 licenses of the files they port (see `porting/RULES.md`, R13). The Tyrian 2.1
 data is freeware (`licenses/Tyrian.txt`); SDL2 is zlib-licensed
 (`licenses/SDL2.txt`).

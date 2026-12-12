@@ -3,21 +3,21 @@
 //!
 //! |Target|Archive|Contents|
 //! |---|---|---|
-//! |`*-linux-*`|`rustyrian-<version>-linux-<arch>.tar.gz`|`rustyrian/{rustyrian, data/, COPYING, licenses/}`|
-//! |`*-windows-*`|`rustyrian-<version>-windows-<arch>.zip`|`rustyrian/{rustyrian.exe, data/, COPYING.txt, licenses/}`|
-//! |`*-apple-darwin`|`rustyrian-<version>-macos-<arch>.zip`|`Rustyrian.app` (below)|
+//! |`*-linux-*`|`openrustyrian2000-<version>-linux-<arch>.tar.gz`|`openrustyrian2000/{openrustyrian2000, data/, COPYING, licenses/}`|
+//! |`*-windows-*`|`openrustyrian2000-<version>-windows-<arch>.zip`|`openrustyrian2000/{openrustyrian2000.exe, data/, COPYING.txt, licenses/}`|
+//! |`*-apple-darwin`|`openrustyrian2000-<version>-macos-<arch>.zip`|`OpenRustyrian2000.app` (below)|
 //!
 //! `universal-apple-darwin` joins an `aarch64` and an `x86_64` binary with
-//! `lipo` into `rustyrian-<version>-macos-universal.zip`. The app bundle
+//! `lipo` into `openrustyrian2000-<version>-macos-universal.zip`. The app bundle
 //! follows upstream `make_macos.sh`: `Contents/Info.plist`,
-//! `Contents/MacOS/rustyrian`, and in `Contents/Resources` the data (found
+//! `Contents/MacOS/openrustyrian2000`, and in `Contents/Resources` the data (found
 //! through `SDL_GetBasePath`), `COPYING.txt`, `licenses/` and the icon (the
 //! 128 px Linux icon as an `ic07` PNG entry). SDL2 is linked in statically
 //! (`sdl2-sys` features `bundled,static-link`), so no framework travels with
 //! it. On a macOS host the bundle is ad-hoc signed, as upstream does.
 //!
 //! Without `--binary`, the target is built with `cargo auditable build
-//! --release -p rustyrian` (installing cargo-auditable if it is missing).
+//! --release -p openrustyrian2000` (installing cargo-auditable if it is missing).
 //! Archives are reproducible: fixed timestamps, sorted entries.
 
 use crate::tools::run_status;
@@ -88,7 +88,7 @@ pub fn platform(target: &str) -> Result<(Kind, String)> {
 pub fn archive_name(version: &str, target: &str) -> Result<String> {
     let (kind, platform) = platform(target)?;
     let ext = if kind == Kind::TarGz { "tar.gz" } else { "zip" };
-    Ok(format!("rustyrian-{version}-{platform}.{ext}"))
+    Ok(format!("openrustyrian2000-{version}-{platform}.{ext}"))
 }
 
 /// The workspace version (`[workspace.package] version`).
@@ -163,7 +163,7 @@ fn binary(root: &Path, opts: &Options) -> Result<PathBuf> {
     match (universal, binaries.as_slice()) {
         (false, [one]) => Ok(one.clone()),
         (true, [a, b]) => {
-            let out = root.join("target/package/rustyrian-universal");
+            let out = root.join("target/package/openrustyrian2000-universal");
             std::fs::create_dir_all(out.parent().context("parent")?)?;
             run_status(
                 Command::new("lipo")
@@ -180,7 +180,7 @@ fn binary(root: &Path, opts: &Options) -> Result<PathBuf> {
     }
 }
 
-/// `cargo auditable build --release -p rustyrian --target <triple>`.
+/// `cargo auditable build --release -p openrustyrian2000 --target <triple>`.
 fn build(root: &Path, target: &str) -> Result<PathBuf> {
     let has_auditable = Command::new("cargo")
         .args(["auditable", "--version"])
@@ -194,29 +194,29 @@ fn build(root: &Path, target: &str) -> Result<PathBuf> {
         "build",
         "--release",
         "-p",
-        "rustyrian",
+        "openrustyrian2000",
         "--target",
         target,
     ]))?;
     let target_dir =
         std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), |d| root.join(d));
     let exe = if target.contains("-windows-") {
-        "rustyrian.exe"
+        "openrustyrian2000.exe"
     } else {
-        "rustyrian"
+        "openrustyrian2000"
     };
     Ok(target_dir.join(target).join("release").join(exe))
 }
 
-/// `stage/rustyrian/`: the binary, `data/`, `COPYING` (`COPYING.txt` on
+/// `stage/openrustyrian2000/`: the binary, `data/`, `COPYING` (`COPYING.txt` on
 /// Windows, as upstream) and `licenses/`.
 pub fn stage_plain(inputs: &Inputs, binary: &Path, stage: &Path, windows: bool) -> Result<()> {
-    let top = stage.join("rustyrian");
+    let top = stage.join("openrustyrian2000");
     std::fs::create_dir_all(&top)?;
     let exe = if windows {
-        "rustyrian.exe"
+        "openrustyrian2000.exe"
     } else {
-        "rustyrian"
+        "openrustyrian2000"
     };
     copy(binary, &top.join(exe))?;
     let copying = if windows { "COPYING.txt" } else { "COPYING" };
@@ -225,22 +225,22 @@ pub fn stage_plain(inputs: &Inputs, binary: &Path, stage: &Path, windows: bool) 
     copy_data(&inputs.data, &top.join("data"))
 }
 
-/// `stage/Rustyrian.app`, modeled on upstream `make_macos.sh`. Returns the
+/// `stage/OpenRustyrian2000.app`, modeled on upstream `make_macos.sh`. Returns the
 /// bundle path.
 pub fn stage_app(inputs: &Inputs, binary: &Path, stage: &Path, version: &str) -> Result<PathBuf> {
-    let app = stage.join("Rustyrian.app");
+    let app = stage.join("OpenRustyrian2000.app");
     let contents = app.join("Contents");
     let resources = contents.join("Resources");
     std::fs::create_dir_all(contents.join("MacOS"))?;
     std::fs::create_dir_all(&resources)?;
     std::fs::write(contents.join("Info.plist"), info_plist(version))?;
-    copy(binary, &contents.join("MacOS/rustyrian"))?;
+    copy(binary, &contents.join("MacOS/openrustyrian2000"))?;
     copy_data(&inputs.data, &resources.join("data"))?;
     copy(&inputs.copying, &resources.join("COPYING.txt"))?;
     copy_licenses(inputs, &resources.join("licenses"))?;
     let png = std::fs::read(&inputs.icon)
         .with_context(|| format!("reading {}", inputs.icon.display()))?;
-    std::fs::write(resources.join("Rustyrian.icns"), icns(&png)?)?;
+    std::fs::write(resources.join("OpenRustyrian2000.icns"), icns(&png)?)?;
     Ok(app)
 }
 
@@ -252,13 +252,13 @@ pub fn info_plist(version: &str) -> String {
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleExecutable</key>      <string>rustyrian</string>
-    <key>CFBundleIdentifier</key>      <string>io.github.modusmundi.Rustyrian</string>
-    <key>CFBundleName</key>            <string>Rustyrian</string>
-    <key>CFBundleDisplayName</key>     <string>Rustyrian</string>
+    <key>CFBundleExecutable</key>      <string>openrustyrian2000</string>
+    <key>CFBundleIdentifier</key>      <string>io.github.modusmundi.OpenRustyrian2000</string>
+    <key>CFBundleName</key>            <string>OpenRustyrian2000</string>
+    <key>CFBundleDisplayName</key>     <string>OpenRustyrian2000</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleShortVersionString</key> <string>{version}</string>
-    <key>CFBundleIconFile</key>        <string>Rustyrian</string>
+    <key>CFBundleIconFile</key>        <string>OpenRustyrian2000</string>
     <key>LSMinimumSystemVersion</key>  <string>10.13</string>
     <key>NSHighResolutionCapable</key> <true/>
 </dict>
@@ -350,8 +350,10 @@ fn entries(stage: &Path) -> Result<Vec<(String, PathBuf, bool)>> {
 
 /// Executables: the binary in every layout.
 fn is_executable(rel: &str) -> bool {
-    matches!(rel, "rustyrian/rustyrian" | "rustyrian/rustyrian.exe")
-        || rel.ends_with(".app/Contents/MacOS/rustyrian")
+    matches!(
+        rel,
+        "openrustyrian2000/openrustyrian2000" | "openrustyrian2000/openrustyrian2000.exe"
+    ) || rel.ends_with(".app/Contents/MacOS/openrustyrian2000")
 }
 
 fn mode(rel: &str, is_dir: bool) -> u32 {
@@ -480,15 +482,15 @@ mod tests {
     fn names() -> Result<()> {
         assert_eq!(
             archive_name("1.0.0", "x86_64-unknown-linux-gnu")?,
-            "rustyrian-1.0.0-linux-x86_64.tar.gz"
+            "openrustyrian2000-1.0.0-linux-x86_64.tar.gz"
         );
         assert_eq!(
             archive_name("1.0.0", "aarch64-pc-windows-msvc")?,
-            "rustyrian-1.0.0-windows-aarch64.zip"
+            "openrustyrian2000-1.0.0-windows-aarch64.zip"
         );
         assert_eq!(
             archive_name("1.0.0", UNIVERSAL)?,
-            "rustyrian-1.0.0-macos-universal.zip"
+            "openrustyrian2000-1.0.0-macos-universal.zip"
         );
         assert!(platform("wasm32-unknown-unknown").is_err());
         Ok(())
@@ -504,15 +506,15 @@ mod tests {
         assert_eq!(
             list_archive(&archive)?,
             vec![
-                ("rustyrian/".to_owned(), 0o755),
-                ("rustyrian/COPYING".to_owned(), 0o644),
-                ("rustyrian/data/".to_owned(), 0o755),
-                ("rustyrian/data/music.mus".to_owned(), 0o644),
-                ("rustyrian/data/tyrian1.lvl".to_owned(), 0o644),
-                ("rustyrian/licenses/".to_owned(), 0o755),
-                ("rustyrian/licenses/SDL2.txt".to_owned(), 0o644),
-                ("rustyrian/licenses/Tyrian.txt".to_owned(), 0o644),
-                ("rustyrian/rustyrian".to_owned(), 0o755),
+                ("openrustyrian2000/".to_owned(), 0o755),
+                ("openrustyrian2000/COPYING".to_owned(), 0o644),
+                ("openrustyrian2000/data/".to_owned(), 0o755),
+                ("openrustyrian2000/data/music.mus".to_owned(), 0o644),
+                ("openrustyrian2000/data/tyrian1.lvl".to_owned(), 0o644),
+                ("openrustyrian2000/licenses/".to_owned(), 0o755),
+                ("openrustyrian2000/licenses/SDL2.txt".to_owned(), 0o644),
+                ("openrustyrian2000/licenses/Tyrian.txt".to_owned(), 0o644),
+                ("openrustyrian2000/openrustyrian2000".to_owned(), 0o755),
             ]
         );
         // Reproducible.
@@ -534,15 +536,15 @@ mod tests {
         assert_eq!(
             names,
             [
-                "rustyrian/",
-                "rustyrian/COPYING.txt",
-                "rustyrian/data/",
-                "rustyrian/data/music.mus",
-                "rustyrian/data/tyrian1.lvl",
-                "rustyrian/licenses/",
-                "rustyrian/licenses/SDL2.txt",
-                "rustyrian/licenses/Tyrian.txt",
-                "rustyrian/rustyrian.exe",
+                "openrustyrian2000/",
+                "openrustyrian2000/COPYING.txt",
+                "openrustyrian2000/data/",
+                "openrustyrian2000/data/music.mus",
+                "openrustyrian2000/data/tyrian1.lvl",
+                "openrustyrian2000/licenses/",
+                "openrustyrian2000/licenses/SDL2.txt",
+                "openrustyrian2000/licenses/Tyrian.txt",
+                "openrustyrian2000/openrustyrian2000.exe",
             ]
         );
         std::fs::remove_dir_all(&tmp)?;
@@ -558,7 +560,7 @@ mod tests {
             std::fs::read_to_string(app.join("Contents/Info.plist"))?
                 .contains("<key>CFBundleShortVersionString</key> <string>1.2.3</string>")
         );
-        let icns = std::fs::read(app.join("Contents/Resources/Rustyrian.icns"))?;
+        let icns = std::fs::read(app.join("Contents/Resources/OpenRustyrian2000.icns"))?;
         assert_eq!(&icns[..4], b"icns");
         assert_eq!(&icns[8..12], b"ic07");
         assert_eq!(
@@ -570,39 +572,51 @@ mod tests {
         assert_eq!(
             list_archive(&archive)?,
             vec![
-                ("Rustyrian.app/".to_owned(), 0o755),
-                ("Rustyrian.app/Contents/".to_owned(), 0o755),
-                ("Rustyrian.app/Contents/Info.plist".to_owned(), 0o644),
-                ("Rustyrian.app/Contents/MacOS/".to_owned(), 0o755),
-                ("Rustyrian.app/Contents/MacOS/rustyrian".to_owned(), 0o755),
-                ("Rustyrian.app/Contents/Resources/".to_owned(), 0o755),
+                ("OpenRustyrian2000.app/".to_owned(), 0o755),
+                ("OpenRustyrian2000.app/Contents/".to_owned(), 0o755),
                 (
-                    "Rustyrian.app/Contents/Resources/COPYING.txt".to_owned(),
+                    "OpenRustyrian2000.app/Contents/Info.plist".to_owned(),
                     0o644
                 ),
+                ("OpenRustyrian2000.app/Contents/MacOS/".to_owned(), 0o755),
                 (
-                    "Rustyrian.app/Contents/Resources/Rustyrian.icns".to_owned(),
-                    0o644
-                ),
-                ("Rustyrian.app/Contents/Resources/data/".to_owned(), 0o755),
-                (
-                    "Rustyrian.app/Contents/Resources/data/music.mus".to_owned(),
-                    0o644
-                ),
-                (
-                    "Rustyrian.app/Contents/Resources/data/tyrian1.lvl".to_owned(),
-                    0o644
-                ),
-                (
-                    "Rustyrian.app/Contents/Resources/licenses/".to_owned(),
+                    "OpenRustyrian2000.app/Contents/MacOS/openrustyrian2000".to_owned(),
                     0o755
                 ),
                 (
-                    "Rustyrian.app/Contents/Resources/licenses/SDL2.txt".to_owned(),
+                    "OpenRustyrian2000.app/Contents/Resources/".to_owned(),
+                    0o755
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/COPYING.txt".to_owned(),
                     0o644
                 ),
                 (
-                    "Rustyrian.app/Contents/Resources/licenses/Tyrian.txt".to_owned(),
+                    "OpenRustyrian2000.app/Contents/Resources/OpenRustyrian2000.icns".to_owned(),
+                    0o644
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/data/".to_owned(),
+                    0o755
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/data/music.mus".to_owned(),
+                    0o644
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/data/tyrian1.lvl".to_owned(),
+                    0o644
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/licenses/".to_owned(),
+                    0o755
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/licenses/SDL2.txt".to_owned(),
+                    0o644
+                ),
+                (
+                    "OpenRustyrian2000.app/Contents/Resources/licenses/Tyrian.txt".to_owned(),
                     0o644
                 ),
             ]

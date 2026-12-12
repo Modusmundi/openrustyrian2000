@@ -2,7 +2,7 @@
 
 Please report vulnerabilities privately through GitHub's private vulnerability
 reporting: **Security → Report a vulnerability** on
-https://github.com/Modusmundi/rustyrian. Do not open public issues for
+https://github.com/Modusmundi/openrustyrian2000. Do not open public issues for
 security problems.
 
 Include the affected version or commit, the input that triggers the problem

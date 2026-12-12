@@ -12,8 +12,8 @@ Tester: ______  Release: ______  OS / machine: ______
 - [ ] **Artifact for your OS.** Download the archive for your platform from the
   draft release and check it against `SHA256SUMS` (`shasum -a 256 -c` /
   `sha256sum -c` / `Get-FileHash`).
-  *Pass:* the checksum matches; the archive unpacks to `rustyrian/` (Linux,
-  Windows) or `Rustyrian.app` (macOS) with `data/`, `COPYING` and
+  *Pass:* the checksum matches; the archive unpacks to `openrustyrian2000/` (Linux,
+  Windows) or `OpenRustyrian2000.app` (macOS) with `data/`, `COPYING` and
   `licenses/{Tyrian.txt,SDL2.txt}`; the game starts from the unpacked
   directory without installing anything else (macOS: right-click → Open once,
   since builds are not notarized) and shows the logos and then the title menu.
@@ -52,7 +52,7 @@ Tester: ______  Release: ______  OS / machine: ______
   *Pass:* the game starts, the round ends with a winner, and Escape returns to
   the title.
 - [ ] **LAN netplay against upstream OpenTyrian.** On two machines on one LAN,
-  run rustyrian on one and upstream OpenTyrian (same version as
+  run openrustyrian2000 on one and upstream OpenTyrian (same version as
   `vendor/opentyrian`) on the other, with
   `--net=<other host> --net-player-number=<1|2> --net-port=<port>`; play
   episode 1 level 1 together.
@@ -61,7 +61,7 @@ Tester: ______  Release: ______  OS / machine: ______
 
 ## Performance
 - [ ] **Frame time on the dev Mac.** Run
-  `rustyrian --perf-log perf.csv --input-script tests/scenarios/demo-menu.ots --until-ms 60000`
+  `openrustyrian2000 --perf-log perf.csv --input-script tests/scenarios/demo-menu.ots --until-ms 60000`
   windowed on the development Mac, then take the 99th percentile of
   `sim_us + render_us` over the frames of `perf.csv`. Those two columns are
   the game's own work; time blocked in `SDL_Delay` (`delay_us`) and in the

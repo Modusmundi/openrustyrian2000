@@ -1,5 +1,5 @@
 [package]
-name = "rustyrian"
+name = "openrustyrian2000"
 description = "OpenTyrian, ported to Rust"
 version.workspace = true
 edition.workspace = true

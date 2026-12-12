@@ -1446,7 +1446,7 @@ c_sha = "6789e9459b49"
 rust = "rustyrian_core::file::determine_user_dir_path"
 status = "verified"
 verify = ["diff:file::determine_user_dir_path"]
-notes = "D-PRODUCT-1: rustyrian instead of opentyrian/OpenTyrian; the TARGET_WIN32 branch is not compiled on the oracle hosts"
+notes = "D-PRODUCT-1: openrustyrian2000 instead of opentyrian/OpenTyrian; the TARGET_WIN32 branch is not compiled on the oracle hosts"
 
 [[fn]]
 c = "file.c::userFileOpen"

@@ -126,7 +126,7 @@ fn main() {
     // The shipped version string; upstream shows it on the title screen, so
     // the Rust engine uses the same one (`opentyr::OPENTYRIAN_VERSION`).
     common.push(format!(
-        "-DOPENTYRIAN_VERSION=\"rustyrian-{}\"",
+        "-DOPENTYRIAN_VERSION=\"openrustyrian2000-{}\"",
         env!("CARGO_PKG_VERSION")
     ));
     common.push(if release { "-O2" } else { "-O1" }.to_owned());

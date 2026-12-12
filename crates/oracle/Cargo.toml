@@ -1,6 +1,6 @@
 [package]
 name = "rustyrian-oracle"
-description = "Upstream OpenTyrian C, running on the rustyrian fake platform, for differential testing"
+description = "Upstream OpenTyrian C, running on the openrustyrian2000 fake platform, for differential testing"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

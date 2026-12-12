@@ -58,13 +58,13 @@ jobs:
       - name: Build (macOS architectures)
         if: ${{ !matrix.package }}
         run: |
-          cargo auditable build --release -p rustyrian --target "$TARGET"
-          mkdir -p bin && cp "target/$TARGET/release/rustyrian" bin/
+          cargo auditable build --release -p openrustyrian2000 --target "$TARGET"
+          mkdir -p bin && cp "target/$TARGET/release/openrustyrian2000" bin/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !matrix.package }}
         with:
           name: bin-${{ matrix.target }}
-          path: bin/rustyrian
+          path: bin/openrustyrian2000
           if-no-files-found: error
       - run: cargo xtask fetch-data
         if: matrix.package
@@ -85,10 +85,10 @@ jobs:
         if: matrix.package && runner.os == 'Linux'
         run: |
           mkdir -p pkgtest smoke
-          tar -xzf dist/rustyrian-*.tar.gz -C pkgtest
+          tar -xzf dist/openrustyrian2000-*.tar.gz -C pkgtest
           docker run --rm -v "$PWD/pkgtest:/pkg:ro" -v "$PWD/tests/scenarios:/scenarios:ro" \
             -v "$PWD/smoke:/smoke" -w /smoke -e XDG_CONFIG_HOME=/smoke/headless debian:bookworm-slim \
-            /pkg/rustyrian/rustyrian --headless --data=/pkg/rustyrian/data \
+            /pkg/openrustyrian2000/openrustyrian2000 --headless --data=/pkg/openrustyrian2000/data \
             --input-script /scenarios/demo-menu.ots --until-ms 60000 --trace-out /smoke/t.jsonl
           cargo xtask trace-cmp tests/golden/demo-menu.jsonl smoke/t.jsonl
       - name: Smoke, windowed under xvfb (Linux)
@@ -98,7 +98,7 @@ jobs:
           docker run --rm -v "$PWD/pkgtest:/pkg:ro" -v "$PWD/tests/scenarios:/scenarios:ro" \
             -v "$PWD/smoke:/smoke" -w /smoke -e SDL_AUDIODRIVER=dummy debian:bookworm-slim sh -c '
               apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xauth >/dev/null &&
-              xvfb-run -a /pkg/rustyrian/rustyrian --userdir /smoke/windowed \
+              xvfb-run -a /pkg/openrustyrian2000/openrustyrian2000 --userdir /smoke/windowed \
                 --input-script /scenarios/demo-menu.ots --until-ms 60000 --trace-out /smoke/w.jsonl'
           frames=$(grep -c '"frame"' smoke/w.jsonl)
           echo "windowed run presented $frames frames"
@@ -109,17 +109,17 @@ jobs:
         run: |
           $pkg = Join-Path $env:RUNNER_TEMP pkgtest
           $smoke = Join-Path $env:RUNNER_TEMP smoke
-          Expand-Archive -Path (Get-Item dist/rustyrian-*.zip) -DestinationPath $pkg
+          Expand-Archive -Path (Get-Item dist/openrustyrian2000-*.zip) -DestinationPath $pkg
           New-Item -ItemType Directory -Force $smoke | Out-Null
           $script = (Resolve-Path tests/scenarios/demo-menu.ots).Path
           $env:APPDATA = Join-Path $smoke headless
           Push-Location $smoke
-          & (Join-Path $pkg rustyrian/rustyrian.exe) --headless "--data=$(Join-Path $pkg rustyrian/data)" `
+          & (Join-Path $pkg openrustyrian2000/openrustyrian2000.exe) --headless "--data=$(Join-Path $pkg openrustyrian2000/data)" `
             --input-script $script --until-ms 60000 --trace-out t.jsonl
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Self-located data: no --data, so the binary must find data\ beside itself.
           $env:APPDATA = Join-Path $smoke located
-          & (Join-Path $pkg rustyrian/rustyrian.exe) --headless --input-script $script --frames 300 --trace-out located.jsonl
+          & (Join-Path $pkg openrustyrian2000/openrustyrian2000.exe) --headless --input-script $script --frames 300 --trace-out located.jsonl
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           cargo xtask trace-cmp tests/golden/demo-menu.jsonl (Join-Path $smoke t.jsonl)
@@ -131,7 +131,7 @@ jobs:
         if: matrix.package
         with:
           name: pkg-${{ matrix.target }}
-          path: dist/rustyrian-*
+          path: dist/openrustyrian2000-*
           if-no-files-found: error
 
   universal:
@@ -153,25 +153,25 @@ jobs:
           name: bin-x86_64-apple-darwin
           path: bin/x86_64
       - run: cargo xtask fetch-data
-      - name: Package (lipo, Rustyrian.app)
+      - name: Package (lipo, OpenRustyrian2000.app)
         run: |
-          chmod +x bin/aarch64/rustyrian bin/x86_64/rustyrian
+          chmod +x bin/aarch64/openrustyrian2000 bin/x86_64/openrustyrian2000
           cargo xtask package --target universal-apple-darwin \
-            --binary bin/aarch64/rustyrian --binary bin/x86_64/rustyrian --out dist
+            --binary bin/aarch64/openrustyrian2000 --binary bin/x86_64/openrustyrian2000 --out dist
       - name: Smoke, headless (macOS)
         run: |
           pkg="$RUNNER_TEMP/pkgtest" smoke="$RUNNER_TEMP/smoke"
           mkdir -p "$pkg" "$smoke"
-          unzip -q dist/rustyrian-*.zip -d "$pkg"
-          codesign --verify --deep "$pkg/Rustyrian.app"
-          lipo -info "$pkg/Rustyrian.app/Contents/MacOS/rustyrian"
+          unzip -q dist/openrustyrian2000-*.zip -d "$pkg"
+          codesign --verify --deep "$pkg/OpenRustyrian2000.app"
+          lipo -info "$pkg/OpenRustyrian2000.app/Contents/MacOS/openrustyrian2000"
           script="$PWD/tests/scenarios/demo-menu.ots"
-          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/headless" "$pkg/Rustyrian.app/Contents/MacOS/rustyrian" --headless \
-            --data="$pkg/Rustyrian.app/Contents/Resources/data" \
+          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/headless" "$pkg/OpenRustyrian2000.app/Contents/MacOS/openrustyrian2000" --headless \
+            --data="$pkg/OpenRustyrian2000.app/Contents/Resources/data" \
             --input-script "$script" --until-ms 60000 --trace-out t.jsonl)
           cargo xtask trace-cmp tests/golden/demo-menu.jsonl "$smoke/t.jsonl"
           # Self-located data: no --data, so the app must find Contents/Resources/data.
-          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/located" "$pkg/Rustyrian.app/Contents/MacOS/rustyrian" --headless \
+          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/located" "$pkg/OpenRustyrian2000.app/Contents/MacOS/openrustyrian2000" --headless \
             --input-script "$script" --frames 300 --trace-out located.jsonl)
           frames=$(grep -c '"frame"' "$smoke/located.jsonl")
           echo "self-located run presented $frames frames"
@@ -179,7 +179,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pkg-universal-apple-darwin
-          path: dist/rustyrian-*
+          path: dist/openrustyrian2000-*
           if-no-files-found: error
 
   publish:
@@ -197,7 +197,7 @@ jobs:
       - name: The tag names the workspace version
         run: |
           version=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "rustyrian") | .version')
+            | jq -r '.packages[] | select(.name == "openrustyrian2000") | .version')
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "tag $GITHUB_REF_NAME does not match the workspace version $version" >&2
             exit 1
@@ -211,21 +211,21 @@ jobs:
       - name: Five archives
         run: |
           ls -l dist
-          test "$(find dist -name 'rustyrian-*' | wc -l)" -eq 5
+          test "$(find dist -name 'openrustyrian2000-*' | wc -l)" -eq 5
       - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-cyclonedx,git-cliff
       - name: SBOM
         run: |
-          cargo cyclonedx --manifest-path crates/rustyrian/Cargo.toml --format json \
-            --no-build-deps --override-filename rustyrian-sbom
-          cp crates/rustyrian/rustyrian-sbom.json "dist/rustyrian-$VERSION.cdx.json"
+          cargo cyclonedx --manifest-path crates/openrustyrian2000/Cargo.toml --format json \
+            --no-build-deps --override-filename openrustyrian2000-sbom
+          cp crates/openrustyrian2000/openrustyrian2000-sbom.json "dist/openrustyrian2000-$VERSION.cdx.json"
       - name: SHA256SUMS
         working-directory: dist
-        run: sha256sum rustyrian-* > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum openrustyrian2000-* > SHA256SUMS && cat SHA256SUMS
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/rustyrian-*
+          subject-path: dist/openrustyrian2000-*
       - name: Release notes (git-cliff)
         run: git cliff --config cliff.toml --latest --strip header --output notes.md
       - name: Draft release
@@ -233,4 +233,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "rustyrian $VERSION" --notes-file notes.md dist/*
+            --title "openrustyrian2000 $VERSION" --notes-file notes.md dist/*

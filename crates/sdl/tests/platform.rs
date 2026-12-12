@@ -125,7 +125,7 @@ const STREAMING: i32 = sys::SDL_TextureAccess::SDL_TEXTUREACCESS_STREAMING as i3
 fn window_renderer_texture_lifecycle() {
     let (_g, mut p) = sdl(sys::SDL_INIT_VIDEO);
     let window = p
-        .create_window("rustyrian test", 0, 0, 640, 400, 0)
+        .create_window("openrustyrian2000 test", 0, 0, 640, 400, 0)
         .unwrap_or_else(|| panic!("SDL_CreateWindow: {}", p.get_error()));
     let (mut w, mut h) = (0, 0);
     p.get_window_size(window, Some(&mut w), Some(&mut h));

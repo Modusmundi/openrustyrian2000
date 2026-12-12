@@ -1,5 +1,5 @@
 //! `cargo xtask shipped-trace <scenario> --binary PATH [--out DIR]`: runs the
-//! shipped binary (`rustyrian --headless`) on every run of a scenario the way
+//! shipped binary (`openrustyrian2000 --headless`) on every run of a scenario the way
 //! the oracle runners do, so its traces compare with the C engine's
 //! (`ot-ref-run`, `cargo xtask ref-trace`) through `cargo xtask trace-cmp`.
 //!
@@ -9,7 +9,7 @@
 //! - the user directory comes from the environment exactly as in the
 //!   runners: `XDG_CONFIG_HOME` and `HOME` (Unix), `APPDATA` (Windows) name
 //!   the scenario's user directory, so the engine keeps its files in
-//!   `<userdir>/rustyrian`. `--userdir` is not used: it sets the directory
+//!   `<userdir>/openrustyrian2000`. `--userdir` is not used: it sets the directory
 //!   directly (D-PRODUCT-2) and so skips upstream's `SDL_GetBasePath` call,
 //!   which the C traces record;
 //! - the base path is the executable's directory; both the runners and the

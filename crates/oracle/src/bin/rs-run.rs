@@ -11,7 +11,7 @@ fn main() -> anyhow::Result<()> {
     let session = runner::prepare(&args, "rust")?;
     let mut g = Game::new(Box::new(session));
 
-    let argv = runner::game_argv(&args, "rustyrian");
+    let argv = runner::game_argv(&args, "openrustyrian2000");
     // `exit()` anywhere in the game arrives here as `Halt`; a run limit ends
     // the process inside the session.
     let code = match opentyr::main(&mut g, &argv) {

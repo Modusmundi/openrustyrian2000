@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 /// Help for the Rust-only flags, printed before upstream's `--help` text.
 pub const HELP: &str = "\
-rustyrian options (in addition to OpenTyrian's, listed below):
+openrustyrian2000 options (in addition to OpenTyrian2000's, listed below):
   --headless              run without a window or audio device (fake platform)
   --clock virtual|real    headless clock (default: virtual)
   --userdir DIR           keep configuration and saves in DIR
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn rust_flags_are_consumed_and_the_rest_passes_through_in_order() {
         let o = parse(args(
-            "rustyrian --data=/d --headless --clock real --frames=600 -n host --userdir u \
+            "openrustyrian2000 --data=/d --headless --clock real --frames=600 -n host --userdir u \
              --input-script s.ots --trace-out t.jsonl --dump-frames f --dump-every 10 --no-sound",
         ))
         .expect("a valid command line");
@@ -179,14 +179,17 @@ mod tests {
         assert_eq!(o.input_script, Some("s.ots".into()));
         assert_eq!(o.trace_out, Some("t.jsonl".into()));
         assert_eq!((o.dump_frames, o.dump_every), (Some("f".into()), 10));
-        assert_eq!(o.game_args, args("rustyrian --data=/d -n host --no-sound"));
+        assert_eq!(
+            o.game_args,
+            args("openrustyrian2000 --data=/d -n host --no-sound")
+        );
     }
 
     #[test]
     fn help_is_noted_and_still_reaches_upstream() {
-        let o = parse(args("rustyrian --help")).expect("help parses");
+        let o = parse(args("openrustyrian2000 --help")).expect("help parses");
         assert!(o.help);
-        assert_eq!(o.game_args, args("rustyrian --help"));
+        assert_eq!(o.game_args, args("openrustyrian2000 --help"));
     }
 
     #[test]

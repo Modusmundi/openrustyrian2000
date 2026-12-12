@@ -285,12 +285,12 @@ fn set_env(name: &str, value: Option<&Path>) {
 }
 
 /// The C path with its last component `opentyrian`/`OpenTyrian` replaced by
-/// `rustyrian` (divergence D-PRODUCT-1).
+/// `openrustyrian2000` (divergence D-PRODUCT-1).
 fn product_path(c: &[u8]) -> Vec<u8> {
     for name in [&b"opentyrian"[..], b"OpenTyrian"] {
         if c.ends_with(name) {
             let mut p = c[..c.len() - name.len()].to_vec();
-            p.extend_from_slice(b"rustyrian");
+            p.extend_from_slice(b"openrustyrian2000");
             return p;
         }
     }
@@ -371,13 +371,13 @@ fn user_file_open_and_exists_match() {
         f::file_close(&mut r);
     }
     use std::os::unix::fs::PermissionsExt;
-    for sub in ["opentyrian", "rustyrian"] {
+    for sub in ["opentyrian", "openrustyrian2000"] {
         let m = std::fs::metadata(dir.join(sub)).expect("user dir created");
         assert_eq!(m.permissions().mode() & 0o777, 0o700);
     }
     assert_eq!(
         std::fs::read(dir.join("opentyrian/a.cfg")).ok(),
-        std::fs::read(dir.join("rustyrian/a.cfg")).ok()
+        std::fs::read(dir.join("openrustyrian2000/a.cfg")).ok()
     );
     calls_eq(&cl, &rl);
 

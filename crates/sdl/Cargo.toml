@@ -1,6 +1,6 @@
 [package]
 name = "rustyrian-sdl"
-description = "SDL2 implementation of the rustyrian Platform trait"
+description = "SDL2 implementation of the openrustyrian2000 Platform trait"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

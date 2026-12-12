@@ -1,5 +1,5 @@
 //! The C reference oracle: upstream OpenTyrian, unmodified, running on the
-//! rustyrian fake platform. See `porting/RULES.md` and plan step 2.
+//! openrustyrian2000 fake platform. See `porting/RULES.md` and plan step 2.
 
 pub mod bindings;
 pub mod diff;

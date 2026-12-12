@@ -1,6 +1,6 @@
 [package]
 name = "rustyrian-harness"
-description = "Headless platform, input scripts, virtual clock and traces for rustyrian"
+description = "Headless platform, input scripts, virtual clock and traces for openrustyrian2000"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

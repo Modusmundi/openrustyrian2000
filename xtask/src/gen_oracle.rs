@@ -76,7 +76,7 @@ pub fn clang_args(root: &Path) -> Result<Vec<String>> {
     .map(|s| (*s).to_owned())
     .collect();
     args.push(format!(
-        "-DOPENTYRIAN_VERSION=\"rustyrian-{}\"",
+        "-DOPENTYRIAN_VERSION=\"openrustyrian2000-{}\"",
         env!("CARGO_PKG_VERSION")
     ));
     args.push(format!(

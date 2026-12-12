@@ -1,4 +1,4 @@
-//! Repository automation for rustyrian. See `porting/RULES.md` and the README.
+//! Repository automation for openrustyrian2000. See `porting/RULES.md` and the README.
 
 mod ast;
 mod bench;
@@ -21,7 +21,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "xtask", about = "rustyrian repository automation")]
+#[command(name = "xtask", about = "openrustyrian2000 repository automation")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -109,11 +109,11 @@ enum Cmd {
         expected: std::path::PathBuf,
         actual: std::path::PathBuf,
     },
-    /// Run the shipped binary (`rustyrian --headless`) on a scenario as the
+    /// Run the shipped binary (`openrustyrian2000 --headless`) on a scenario as the
     /// runners do; its traces compare with `ref-trace`'s via `trace-cmp`.
     ShippedTrace {
         scenario: String,
-        /// The `rustyrian` executable.
+        /// The `openrustyrian2000` executable.
         #[arg(long)]
         binary: std::path::PathBuf,
         /// Output directory (default `target/shipped/<scenario>`).

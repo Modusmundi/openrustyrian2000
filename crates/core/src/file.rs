@@ -11,7 +11,7 @@
 //! buffering (like stdio's) is not observable.
 //!
 //! The user directory follows divergence `D-PRODUCT-1` (rule R14):
-//! `rustyrian` instead of upstream's `opentyrian`/`OpenTyrian`.
+//! `openrustyrian2000` instead of upstream's `opentyrian`/`OpenTyrian`.
 
 use crate::Game;
 use serde::de::Error as _;
@@ -910,7 +910,7 @@ pub fn data_file_open(g: &mut Game, filename: &str, mode: &str) -> File {
 }
 
 /// Upstream's user directory name, replaced per `D-PRODUCT-1`.
-const USER_DIR_NAME: &str = "rustyrian";
+const USER_DIR_NAME: &str = "openrustyrian2000";
 
 #[doc(alias = "determineUserDirPath")]
 pub fn determine_user_dir_path(g: &mut Game) {

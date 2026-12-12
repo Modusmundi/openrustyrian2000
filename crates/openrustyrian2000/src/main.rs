@@ -2,12 +2,12 @@
 // Copyright (C) The OpenTyrian Development Team
 // Copyright (C) rustyrian contributors
 
-//! The shipped `rustyrian` binary: upstream's `main` on the SDL platform, or
+//! The shipped `openrustyrian2000` binary: upstream's `main` on the SDL platform, or
 //! headless on the fake platform, optionally instrumented (traces, frame
 //! dumps, input scripts, perf log).
 #![forbid(unsafe_code)]
 
-use rustyrian::cli::{self, Options};
+use openrustyrian2000::cli::{self, Options};
 use rustyrian_core::game::Halt;
 use rustyrian_core::platform::{Platform, PlatformProbe};
 use rustyrian_core::{Game, opentyr};
@@ -122,7 +122,7 @@ fn main() {
     let o = match cli::parse(std::env::args()) {
         Ok(o) => o,
         Err(e) => {
-            eprintln!("rustyrian: {e}");
+            eprintln!("openrustyrian2000: {e}");
             std::process::exit(1);
         }
     };
@@ -134,7 +134,7 @@ fn main() {
     let platform = match platform(&o) {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("rustyrian: {e}");
+            eprintln!("openrustyrian2000: {e}");
             std::process::exit(1);
         }
     };

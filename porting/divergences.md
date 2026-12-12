@@ -1,14 +1,14 @@
 # Intentional divergences from upstream
 
-The only place behaviour differences between rustyrian and upstream
+The only place behaviour differences between openrustyrian2000 and upstream
 OpenTyrian (`26e40a2`) are recorded. Kinds: `ub-guard` (rule R10), `security`
 (R12), `dead-config` (R11), `platform`, `product` (R14). Each entry names the C
 location and the test that proves the divergence.
 
 |ID|Kind|C location|Divergence|Test|
 |---|---|---|---|---|
-|D-PRODUCT-1|product|`file.c:≈169-237` (`determineUserDirPath`)|User directory is `$XDG_CONFIG_HOME/rustyrian`, then `$HOME/.config/rustyrian` (Unix), `%APPDATA%\rustyrian` (Windows); upstream uses `opentyrian`/`OpenTyrian`. Portable mode unchanged.|`diff:file::determine_user_dir_path` (added with the `file.c` port)|
-|D-PRODUCT-2|product|`file.c:≈169-237` (`determineUserDirPath`)|The shipped binary's `--userdir DIR` (Rust-only flag) sets the user directory to `DIR` itself, with no `opentyrian`/`rustyrian` component appended; without the flag the D-PRODUCT-1 search applies. The oracle runners keep using `XDG_CONFIG_HOME`, so parity is unaffected. With the flag upstream's `SDL_GetBasePath` lookup is skipped, so traces compared with the C oracle's (`xtask shipped-trace`, the packaged smoke) run without it and name the user directory through `XDG_CONFIG_HOME`/`APPDATA`.|`trace:demo-menu` (rs-run); manual: `rustyrian --headless --userdir DIR` writes saves and configs into `DIR`|
+|D-PRODUCT-1|product|`file.c:≈169-237` (`determineUserDirPath`)|User directory is `$XDG_CONFIG_HOME/openrustyrian2000`, then `$HOME/.config/openrustyrian2000` (Unix), `%APPDATA%\openrustyrian2000` (Windows); upstream uses `opentyrian`/`OpenTyrian`. Portable mode unchanged.|`diff:file::determine_user_dir_path` (added with the `file.c` port)|
+|D-PRODUCT-2|product|`file.c:≈169-237` (`determineUserDirPath`)|The shipped binary's `--userdir DIR` (Rust-only flag) sets the user directory to `DIR` itself, with no `opentyrian`/`openrustyrian2000` component appended; without the flag the D-PRODUCT-1 search applies. The oracle runners keep using `XDG_CONFIG_HOME`, so parity is unaffected. With the flag upstream's `SDL_GetBasePath` lookup is skipped, so traces compared with the C oracle's (`xtask shipped-trace`, the packaged smoke) run without it and name the user directory through `XDG_CONFIG_HOME`/`APPDATA`.|`trace:demo-menu` (rs-run); manual: `openrustyrian2000 --headless --userdir DIR` writes saves and configs into `DIR`|
 |D-SEC-1|security|`network.c` (netplay handshake)|Input validation of handshake packets. Details withheld under coordinated disclosure (`OT-2026-001`).|`diff:network::short_connect_packets_are_dropped`; a further unit test is withheld until disclosure|
 |D-SEC-2|security|`network.c` (`network_check`)|Every received packet is length-checked for its type and dropped when too short (CONNECT 12 bytes, DETAILS 8, STATE and STATE_XOR 28, others 4): the call returns 0, nothing is queued or acknowledged.|`diff:network::packets_shorter_than_their_type_are_dropped`, `diff:network::short_connect_packets_are_dropped`; fuzz target `net_session`|
 |D-CONFIG-1|dead-config|`opl.c` (`OPLTYPE_IS_OPL3` paths)|Only the OPL2 path is ported; upstream never defines `OPLTYPE_IS_OPL3`.|added with the `opl.c` port (M2)|

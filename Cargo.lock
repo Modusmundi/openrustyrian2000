@@ -833,6 +833,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
 
 [[package]]
+name = "openrustyrian2000"
+version = "0.1.0"
+dependencies = [
+ "rustyrian-core",
+ "rustyrian-harness",
+ "rustyrian-sdl",
+]
+
+[[package]]
 name = "page_size"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1108,17 +1117,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustyrian"
-version = "1.0.0"
-dependencies = [
- "rustyrian-core",
- "rustyrian-harness",
- "rustyrian-sdl",
-]
-
-[[package]]
 name = "rustyrian-core"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "libm",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "rustyrian-harness"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "png",
  "rustyrian-core",
@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "rustyrian-oracle"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "bindgen",
@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "rustyrian-sdl"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "libc",
  "rustyrian-core",
@@ -1608,7 +1608,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
