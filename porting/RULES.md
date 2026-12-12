@@ -1,7 +1,9 @@
 # Porting rules
 
-These rules apply to every function ported from upstream OpenTyrian
-(`vendor/opentyrian`, pinned at `26e40a2`). The goal before sign-off is a
+These rules apply to every function ported from the C reference
+(`vendor/opentyrian`, pinned at `615827d`: OpenTyrian2000 `aad5aca` merged onto
+upstream OpenTyrian `26e40a2`, branch `t2k-26e40a2` of
+Modusmundi/opentyrian2000). The goal before sign-off is a
 faithful port: same behaviour, same platform calls, same files, frame for frame.
 
 ## R1. Modules

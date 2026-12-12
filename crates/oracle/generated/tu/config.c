@@ -5,6 +5,8 @@ void ot_s_config_loadOpenTyrianConfig(void) { loadOpenTyrianConfig(); }
 void ot_s_config_saveOpenTyrianConfig(void) { saveOpenTyrianConfig(); }
 void ot_s_config_playeritems_to_pitems(__typeof__(JE_byte *) a0, __typeof__(PlayerItems *) a1, __typeof__(JE_byte) a2) { playeritems_to_pitems(a0, a1, a2); }
 void ot_s_config_pitems_to_playeritems(__typeof__(PlayerItems *) a0, __typeof__(JE_byte *) a1, __typeof__(JE_byte *) a2) { pitems_to_playeritems(a0, a1, a2); }
+void *ot_sv_config_defaultHighScoreNames(void) { return (void *)&defaultHighScoreNames; }
+void *ot_sv_config_defaultTeamNames(void) { return (void *)&defaultTeamNames; }
 void *ot_sv_config_smoothies(void) { return (void *)&smoothies; }
 void *ot_sv_config_starShowVGASpecialCode(void) { return (void *)&starShowVGASpecialCode; }
 void *ot_sv_config_cubeMax(void) { return (void *)&cubeMax; }
@@ -14,6 +16,7 @@ void *ot_sv_config_gameHasRepeated(void) { return (void *)&gameHasRepeated; }
 void *ot_sv_config_difficultyLevel(void) { return (void *)&difficultyLevel; }
 void *ot_sv_config_oldDifficultyLevel(void) { return (void *)&oldDifficultyLevel; }
 void *ot_sv_config_initialDifficulty(void) { return (void *)&initialDifficulty; }
+void *ot_sv_config_timeBattleSelection(void) { return (void *)&timeBattleSelection; }
 void *ot_sv_config_lastPower(void) { return (void *)&lastPower; }
 void *ot_sv_config_power(void) { return (void *)&power; }
 void *ot_sv_config_powerAdd(void) { return (void *)&powerAdd; }
@@ -29,6 +32,7 @@ void *ot_sv_config_mainLevel(void) { return (void *)&mainLevel; }
 void *ot_sv_config_nextLevel(void) { return (void *)&nextLevel; }
 void *ot_sv_config_saveLevel(void) { return (void *)&saveLevel; }
 void *ot_sv_config_keySettings(void) { return (void *)&keySettings; }
+void *ot_sv_config_mouseSettings(void) { return (void *)&mouseSettings; }
 void *ot_sv_config_levelBrightness(void) { return (void *)&levelBrightness; }
 void *ot_sv_config_levelBrightnessChg(void) { return (void *)&levelBrightnessChg; }
 void *ot_sv_config_levelFilter(void) { return (void *)&levelFilter; }
@@ -42,6 +46,7 @@ void *ot_sv_config_galagaMode(void) { return (void *)&galagaMode; }
 void *ot_sv_config_extraGame(void) { return (void *)&extraGame; }
 void *ot_sv_config_onePlayerAction(void) { return (void *)&onePlayerAction; }
 void *ot_sv_config_superTyrian(void) { return (void *)&superTyrian; }
+void *ot_sv_config_timedBattleMode(void) { return (void *)&timedBattleMode; }
 void *ot_sv_config_twoPlayerLinked(void) { return (void *)&twoPlayerLinked; }
 void *ot_sv_config_twoPlayerMode(void) { return (void *)&twoPlayerMode; }
 void *ot_sv_config_trentWin(void) { return (void *)&trentWin; }
@@ -69,6 +74,7 @@ void *ot_sv_config_fastPlay(void) { return (void *)&fastPlay; }
 void *ot_sv_config_gameSpeed(void) { return (void *)&gameSpeed; }
 void *ot_sv_config_processorType(void) { return (void *)&processorType; }
 void *ot_sv_config_saveFiles(void) { return (void *)&saveFiles; }
+void *ot_sv_config_t2kHighScores(void) { return (void *)&t2kHighScores; }
 void *ot_sv_config_editorItemAvail(void) { return (void *)&editorItemAvail; }
 void *ot_sv_config_editorLevel(void) { return (void *)&editorLevel; }
 void *ot_sv_config_opentyrian_config(void) { return (void *)&opentyrian_config; }
@@ -81,3 +87,4 @@ void *ot_sv_config_joyButtonAssign(void) { return (void *)&joyButtonAssign; }
 void *ot_sv_config_inputDevice1(void) { return (void *)&inputDevice1; }
 void *ot_sv_config_inputDevice2(void) { return (void *)&inputDevice2; }
 void *ot_sv_config_dosKeySettings(void) { return (void *)&dosKeySettings; }
+void *ot_sv_config_configuration_loaded(void) { return (void *)&configuration_loaded; }

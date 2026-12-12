@@ -1,3 +1,4 @@
 [submodule "vendor/opentyrian"]
 	path = vendor/opentyrian
-	url = https://github.com/opentyrian/opentyrian
+	url = https://github.com/Modusmundi/opentyrian2000
+	branch = t2k-26e40a2

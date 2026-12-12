@@ -27,6 +27,7 @@ void *ot_sv_game_menu_leftPower(void) { return (void *)&leftPower; }
 void *ot_sv_game_menu_rightPower(void) { return (void *)&rightPower; }
 void *ot_sv_game_menu_rightPowerAfford(void) { return (void *)&rightPowerAfford; }
 void *ot_sv_game_menu_currentCube(void) { return (void *)&currentCube; }
+void *ot_sv_game_menu_weaponSimTime(void) { return (void *)&weaponSimTime; }
 void *ot_sv_game_menu_planetAni(void) { return (void *)&planetAni; }
 void *ot_sv_game_menu_planetAniWait(void) { return (void *)&planetAniWait; }
 void *ot_sv_game_menu_currentDotNum(void) { return (void *)&currentDotNum; }

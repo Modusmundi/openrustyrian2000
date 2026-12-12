@@ -24,7 +24,7 @@ for file; the only differences are recorded in
 |`porting/`|Inventory, per-function status, rules, divergences, upstream findings.|
 |`tests/scenarios`|Input scripts and run parameters for trace comparisons (`demo-cycle`, `demo-menu`, the `journey-*` scenarios, `netplay-crossplay`).|
 |`fuzz`|`cargo-fuzz` targets over the file parsers and the netplay state machine.|
-|`vendor/opentyrian`|Upstream source (git submodule, pinned).|
+|`vendor/opentyrian`|C reference (git submodule, pinned): OpenTyrian2000's Tyrian 2000 changes merged onto upstream OpenTyrian `26e40a2`, branch `t2k-26e40a2` of [Modusmundi/opentyrian2000](https://github.com/Modusmundi/opentyrian2000).|
 
 ## Building
 
