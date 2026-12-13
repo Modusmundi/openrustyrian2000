@@ -1,0 +1,68 @@
+# --- session 2.1: 1 Player Timed Battle, mode 1 of timedBattleSelect (Deliani, Space Station, Savara),
+#     normal difficulty; this mode kills the scripted ship, which returns to the title screen
+#     (timed battle has no high-score entry after a death).
+label title
+wait 500
+key Return
+wait 1500
+key Down
+wait 400
+key Down
+wait 400
+key Return
+wait 1500
+shot t1-mode
+key Return
+wait 1500
+key Return
+label level
+# stay at the bottom, sweep left/right while firing (the ship dies within ~600 frames)
+hold Space Down
+frames 40
+hold Space Left
+frames 60
+hold Space Right
+frames 60
+hold Space Right
+frames 60
+hold Space Left
+frames 60
+hold Space Left
+frames 60
+hold Space Right
+frames 60
+hold Space Right
+frames 60
+hold Space Left
+frames 60
+hold Space Left
+frames 60
+hold Space Right
+frames 60
+hold Space Right
+frames 60
+hold Space Left
+frames 60
+hold Space Left
+frames 60
+hold Space Right
+frames 60
+hold Space Right
+frames 60
+hold Space Left
+frames 60
+hold Space Left
+frames 60
+hold Space Right
+frames 60
+hold Space Right
+frames 60
+hold Space Left
+frames 60
+hold
+frames 10
+# leave the game-over screen (the fork already left it: see README)
+key Return
+wait 3000
+shot t2-after-level
+halt

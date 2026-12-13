@@ -1,0 +1,364 @@
+=== s1-shop
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16 -> len=28 hash=0cf52337; ref len=28 hash=a4a4a66c)
+  file tyrian.sav: identical (fork len=4722 hash=cb7c0951 -> len=4722 hash=c196b790)
+  level    identical (fork/ref entries 610/610)
+  items    identical (fork/ref entries 15/15)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 5/5)
+  sim      identical (fork/ref entries 720/720, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16 -> len=28 hash=0cf52337)
+  file tyrian.sav: identical (a len=4722 hash=cb7c0951 -> len=4722 hash=c196b790)
+  level    identical (a/b entries 610/610)
+  items    identical (a/b entries 15/15)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 5/5)
+  sim      identical (a/b entries 720/720, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=a4a4a66c)
+  file tyrian.sav: identical (a len=4722 hash=cb7c0951 -> len=4722 hash=c196b790)
+  level    identical (a/b entries 610/610)
+  items    identical (a/b entries 15/15)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 5/5)
+  sim      identical (a/b entries 720/720, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=133
+  exit fork-b: exit=0 seconds=136
+  exit ref-a: exit=0 seconds=126
+  exit ref-b: exit=0 seconds=127
+=== s2-timed-1
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=6882d839)
+  file tyrian.sav: DIFFER (fork len=4722 hash=a616a58f; ref len=4722 hash=cd29f6a5)
+  level    DIFFER at entry 415 (416/1255): END -> F; 413 -> 414; loc=413 -> loc=414; eh=4a2d0c39 -> eh=d1076b51; sh=dbfc8b93 -> sh=b8d26994
+           fork: END 413 ep=1 lvl=43 loc=413 ev=56 diff=3 | alive=0 x=61 y=160 armor=0 shield=0 cash=53 lives=1 wmode=1 w=1:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=7 eh=4a2d0c39 p
+           ref: F 414 ep=1 lvl=43 loc=414 ev=56 diff=3 | alive=0 x=61 y=160 armor=0 shield=0 cash=53 lives=1 wmode=1 w=1:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=7 eh=d1076b51 ps=
+  items    identical (fork/ref entries 1/1)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 2/2)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     DIFFER at entry 0 (1/1): ri=32 -> ri=196; xh=80bac912 -> xh=9aa55a52; rn=2416661c -> rn=82856851
+           fork: HALT demos=0 ri=32 xh=80bac912 rn=2416661c
+           ref: HALT demos=0 ri=196 xh=9aa55a52 rn=82856851
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=a616a58f)
+  level    identical (a/b entries 416/416)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 2/2)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=6882d839)
+  file tyrian.sav: identical (a len=4722 hash=cd29f6a5)
+  level    identical (a/b entries 1255/1255)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 2/2)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=33
+  exit fork-b: exit=0 seconds=34
+  exit ref-a: exit=0 seconds=55
+  exit ref-b: exit=0 seconds=55
+=== s2-timed-2
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=6882d839)
+  file tyrian.sav: DIFFER (fork len=4722 hash=a616a58f; ref len=4722 hash=cd29f6a5)
+  level    DIFFER at entry 526 (527/1255): END -> F; 524 -> 525; loc=524 -> loc=525; eh=dfe0c1fa -> eh=a98fa12c; sh=b7925844 -> sh=27283a4f
+           fork: END 524 ep=5 lvl=3 loc=524 ev=105 diff=1 | alive=0 x=256 y=160 armor=0 shield=0 cash=0 lives=1 wmode=1 w=1:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=10 eh=dfe0c1fa 
+           ref: F 525 ep=5 lvl=3 loc=525 ev=105 diff=1 | alive=0 x=256 y=160 armor=0 shield=0 cash=0 lives=1 wmode=1 w=1:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=10 eh=a98fa12c ps
+  items    identical (fork/ref entries 1/1)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 2/2)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     DIFFER at entry 0 (1/1): ri=159 -> ri=198; xh=9858fac8 -> xh=3209ad4d; rn=11fbd99c -> rn=1455744b
+           fork: HALT demos=0 ri=159 xh=9858fac8 rn=11fbd99c
+           ref: HALT demos=0 ri=198 xh=3209ad4d rn=1455744b
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=a616a58f)
+  level    identical (a/b entries 527/527)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 2/2)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=6882d839)
+  file tyrian.sav: identical (a len=4722 hash=cd29f6a5)
+  level    identical (a/b entries 1255/1255)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 2/2)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=38
+  exit fork-b: exit=0 seconds=38
+  exit ref-a: exit=0 seconds=55
+  exit ref-b: exit=0 seconds=56
+=== s2-timed-3
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=6882d839)
+  file tyrian.sav: DIFFER (fork len=4722 hash=adc3819e; ref len=4722 hash=cd29f6a5 -> len=4722 hash=6f6e12b5)
+  level    identical (fork/ref entries 5534/5534)
+  items    identical (fork/ref entries 1/1)
+  hiscore  identical (fork/ref entries 1/1)
+  labels   identical (fork/ref entries 3/3)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=adc3819e)
+  level    identical (a/b entries 5534/5534)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 1/1)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=6882d839)
+  file tyrian.sav: identical (a len=4722 hash=cd29f6a5 -> len=4722 hash=6f6e12b5)
+  level    identical (a/b entries 5534/5534)
+  items    identical (a/b entries 1/1)
+  hiscore  identical (a/b entries 1/1)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=228
+  exit fork-b: exit=0 seconds=238
+  exit ref-a: exit=0 seconds=201
+  exit ref-b: exit=0 seconds=206
+=== s3-sa-lizard
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=af2038bd; ref len=28 hash=46814f5e)
+  file tyrian.sav: identical (fork len=4722 hash=64737073)
+  level    identical (fork/ref entries 665/665)
+  items    identical (fork/ref entries 2/2)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 3/3)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=af2038bd)
+  file tyrian.sav: identical (a len=4722 hash=64737073)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=46814f5e)
+  file tyrian.sav: identical (a len=4722 hash=64737073)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=47
+  exit fork-b: exit=0 seconds=47
+  exit ref-a: exit=0 seconds=43
+  exit ref-b: exit=0 seconds=43
+=== s3-sa-nortshipz
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=af2038bd; ref len=28 hash=46814f5e)
+  file tyrian.sav: identical (fork len=4722 hash=36ac478c)
+  level    identical (fork/ref entries 665/665)
+  items    identical (fork/ref entries 2/2)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 3/3)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=af2038bd)
+  file tyrian.sav: identical (a len=4722 hash=36ac478c)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=46814f5e)
+  file tyrian.sav: identical (a len=4722 hash=36ac478c)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=48
+  exit fork-b: exit=0 seconds=48
+  exit ref-a: exit=0 seconds=44
+  exit ref-b: exit=0 seconds=45
+=== s3-sa-pretzel
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=af2038bd; ref len=28 hash=46814f5e)
+  file tyrian.sav: identical (fork len=4722 hash=bec47110)
+  level    identical (fork/ref entries 665/665)
+  items    identical (fork/ref entries 2/2)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 3/3)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=af2038bd)
+  file tyrian.sav: identical (a len=4722 hash=bec47110)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=46814f5e)
+  file tyrian.sav: identical (a len=4722 hash=bec47110)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=48
+  exit fork-b: exit=0 seconds=47
+  exit ref-a: exit=0 seconds=44
+  exit ref-b: exit=0 seconds=44
+=== s3-supertyrian
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=7f0f7d30; ref len=28 hash=1984ce42)
+  file tyrian.sav: identical (fork len=4722 hash=e3699fb3)
+  level    DIFFER at entry 668 (669/815): END -> F; 666 -> 667; loc=666 -> loc=667; eh=cb300593 -> eh=46f6d518
+           fork: END 666 ep=2 lvl=2 loc=666 ev=207 diff=7 | alive=0 x=256 y=160 armor=0 shield=0 cash=200 lives=1 wmode=1 w=39:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=23 eh=cb3005
+           ref: F 667 ep=2 lvl=2 loc=667 ev=207 diff=7 | alive=0 x=256 y=160 armor=0 shield=0 cash=200 lives=1 wmode=1 w=39:1,0:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=0 ammo=0,0 | alive=1 x=190 y=180 armor=10 shield=10 cash=0 lives=1 wmode=1 w=1:1,15:1 sk=0,0 sp=0 gen=2 sb=0 expl=0 inv=100 ammo=0,0 | en=23 eh=46f6d518
+  items    identical (fork/ref entries 2/2)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   DIFFER at entry 3 (4/3): LABEL -> <missing>; (field count 3 vs 1)
+           fork: LABEL levelend 1
+           ref: <missing>
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     DIFFER at entry 0 (1/1): ri=231 -> ri=237; xh=a477216f -> xh=ac93d3c4; rn=5cf9c080 -> rn=d113da50
+           fork: HALT demos=0 ri=231 xh=a477216f rn=5cf9c080
+           ref: HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=7f0f7d30)
+  file tyrian.sav: identical (a len=4722 hash=e3699fb3)
+  level    identical (a/b entries 669/669)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 4/4)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=1984ce42)
+  file tyrian.sav: identical (a len=4722 hash=e3699fb3)
+  level    identical (a/b entries 815/815)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=47
+  exit fork-b: exit=0 seconds=47
+  exit ref-a: exit=0 seconds=48
+  exit ref-b: exit=0 seconds=48
+=== s4-2p-arcade
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=af2038bd; ref len=28 hash=46814f5e)
+  file tyrian.sav: identical (fork len=4722 hash=83085383)
+  level    identical (fork/ref entries 665/665)
+  items    identical (fork/ref entries 2/2)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 3/3)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=af2038bd)
+  file tyrian.sav: identical (a len=4722 hash=83085383)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=46814f5e)
+  file tyrian.sav: identical (a len=4722 hash=83085383)
+  level    identical (a/b entries 665/665)
+  items    identical (a/b entries 2/2)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 3/3)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=44
+  exit fork-b: exit=0 seconds=44
+  exit ref-a: exit=0 seconds=40
+  exit ref-b: exit=0 seconds=40
+=== s5-specs-sim
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 0/0)
+  items    identical (fork/ref entries 0/0)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 1/1)
+  sim      identical (fork/ref entries 495/495, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 0/0)
+  items    identical (a/b entries 0/0)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 1/1)
+  sim      identical (a/b entries 495/495, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 0/0)
+  items    identical (a/b entries 0/0)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 1/1)
+  sim      identical (a/b entries 495/495, common prefix)
+  halt     identical (a/b entries 1/1)
+  exit fork-a: exit=0 seconds=53
+  exit fork-b: exit=0 seconds=53
+  exit ref-a: exit=0 seconds=49
+  exit ref-b: exit=0 seconds=50

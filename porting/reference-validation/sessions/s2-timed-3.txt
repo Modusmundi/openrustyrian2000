@@ -1,0 +1,42 @@
+# --- session 2.3: 1 Player Timed Battle, mode 3 of timedBattleSelect (Deliani, Space Station, Savara),
+#     normal difficulty; firing without moving survives until the timer ends the level; then the
+#     bonus screen and the high-score entry (run with sessions/userdir-lowscores so any score qualifies).
+label title
+wait 500
+key Return
+wait 1500
+key Down
+wait 400
+key Down
+wait 400
+key Return
+wait 1500
+key Down
+wait 400
+key Down
+wait 400
+shot t1-mode
+key Return
+wait 1500
+key Return
+label level
+# firing without moving survives Savara until the timer ends the level
+hold Space
+label levelend
+wait 2500
+shot t2-after-level
+wait 10000
+shot t3-press-a-key
+key Return
+wait 3000
+shot t4
+type TBSAV
+wait 2000
+shot t5-name
+key Return
+wait 3000
+shot t6
+key Return
+wait 3000
+shot t7
+halt
