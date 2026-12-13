@@ -23,13 +23,55 @@ fn check(d: &Diff) -> Result<(), TestCaseError> {
 
 /// A runner capped at `cases` whatever `PROPTEST_CASES` says (as
 /// `diff::capped_runner`), which also replays the cases saved in
-/// `shots.proptest-regressions` first.
+/// `shots.proptest-regressions` first. Its seed is fixed, so the C line
+/// coverage these capped tests give (the 95% gate) is the same on every run.
 fn runner(cases: u32) -> proptest::test_runner::TestRunner {
-    proptest::test_runner::TestRunner::new(ProptestConfig {
+    use proptest::test_runner::{TestRng, TestRunner};
+    let config = ProptestConfig {
         cases,
         source_file: Some(file!()),
         ..ProptestConfig::default()
-    })
+    };
+    let rng = TestRng::deterministic_rng(config.rng_algorithm);
+    TestRunner::new_with_rng(config, rng)
+}
+
+/// One `player_shot_set_direction` call on a shot with the given `shotYM`
+/// and `shotYC`, compared with C.
+fn set_direction_case(
+    shot_id: i16,
+    weapon_id: u32,
+    direction: f32,
+    ym: i16,
+    yc: i16,
+) -> Result<(), TestCaseError> {
+    let mut d = Diff::new();
+    let shot = &mut d.game.shots.player_shot_data[shot_id as usize];
+    shot.shot_ym = ym % 200;
+    shot.shot_yc = yc;
+    shot.shot_gr = 7;
+    d.store_to_c();
+    // SAFETY: plain C call.
+    unsafe { b::player_shot_set_direction(shot_id, weapon_id, direction) };
+    sh::player_shot_set_direction(&mut d.game, shot_id, weapon_id, direction);
+    check(&d)?;
+    Ok(())
+}
+
+/// Every weapon with direction sprites, at each quarter turn and next to a
+/// full turn: the random cases below reach each branch only by chance (the
+/// nightly coverage run once missed weapons 22/38).
+#[test]
+fn player_shot_set_direction_every_sprite_weapon_matches() {
+    let quarter = std::f32::consts::FRAC_PI_2;
+    // Just under a full turn: rounds to direction sprite 16, the tables' last.
+    let almost_full = std::f32::consts::TAU - 0.003;
+    for weapon_id in [10u32, 11, 14, 22, 27, 28, 30, 32, 33, 35, 38] {
+        for direction in [0.0, quarter, 2.0 * quarter, 3.0 * quarter, almost_full] {
+            set_direction_case(1, weapon_id, direction, -40, 0)
+                .unwrap_or_else(|e| panic!("weapon {weapon_id} at {direction}: {e}"));
+        }
+    }
 }
 
 #[test]
@@ -48,17 +90,7 @@ fn player_shot_set_direction_matches() {
     );
     runner(64)
         .run(&strategy, |(shot_id, weapon_id, direction, ym, yc)| {
-            let mut d = Diff::new();
-            let shot = &mut d.game.shots.player_shot_data[shot_id as usize];
-            shot.shot_ym = ym % 200;
-            shot.shot_yc = yc;
-            shot.shot_gr = 7;
-            d.store_to_c();
-            // SAFETY: plain C call.
-            unsafe { b::player_shot_set_direction(shot_id, weapon_id, direction) };
-            sh::player_shot_set_direction(&mut d.game, shot_id, weapon_id, direction);
-            check(&d)?;
-            Ok(())
+            set_direction_case(shot_id, weapon_id, direction, ym, yc)
         })
         .expect("player_shot_set_direction matches");
 }

@@ -217,6 +217,20 @@ proptest! {
     }
 }
 
+/// A missing demo file (the fatal open error, `demo.c:57-61`), which the
+/// random cases above reach only one time in ten.
+#[test]
+fn missing_demo_file_matches() {
+    for which in 1u8..=5 {
+        let name = format!("demo.{which}");
+        let data = data_copy("data", &[(&name, None)]);
+        let mut demo = Demo::new(&data, tmp("u-c"), tmp("u-r"));
+        demo.g().demo.demo_num = which - 1;
+        demo.store();
+        play_through(&mut demo);
+    }
+}
+
 /// One recorded frame: which of the eight game keys are held.
 fn any_frames() -> impl Strategy<Value = Vec<u8>> {
     prop::collection::vec(

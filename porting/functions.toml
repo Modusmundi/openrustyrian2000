@@ -823,7 +823,7 @@ c = "demo.c::beginPlayDemo"
 c_sha = "31f20f6e31c2"
 rust = "rustyrian_core::demo::begin_play_demo"
 status = "verified"
-verify = ["diff:demo::shipped_demos_play_identically", "diff:demo::damaged_demos_match", "diff:demo::record_then_replay_round_trips"]
+verify = ["diff:demo::shipped_demos_play_identically", "diff:demo::damaged_demos_match", "diff:demo::missing_demo_file_matches", "diff:demo::record_then_replay_round_trips"]
 notes = ""
 
 [[fn]]
@@ -4045,7 +4045,7 @@ c = "shots.c::player_shot_set_direction"
 c_sha = "11d4a325dc63"
 rust = "rustyrian_core::shots::player_shot_set_direction"
 status = "verified"
-verify = ["diff:shots::player_shot_set_direction_matches"]
+verify = ["diff:shots::player_shot_set_direction_matches", "diff:shots::player_shot_set_direction_every_sprite_weapon_matches"]
 notes = ""
 
 [[fn]]
