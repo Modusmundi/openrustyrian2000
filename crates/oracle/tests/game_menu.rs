@@ -1162,6 +1162,43 @@ fn je_weapon_sim_update_matches() {
         .unwrap();
 }
 
+/// The rear-weapon mode hint (`miscText[70]`): on the rear row of the upgrade
+/// submenu with a two-mode rear weapon, it replaces the costs for the second
+/// half of each 150-frame `weaponSimTime` cycle. The fixed-seed cases above do
+/// not reach it; this walks both edges of the half-cycle and the wrap.
+#[test]
+fn je_weapon_sim_update_rear_mode_hint_matches() {
+    let mut d = setup(2000);
+    let rear = (0..=PORT_NUM)
+        .find(|&id| d.game.episodes.weapon_port[id].opnum == 2)
+        .expect("a two-mode rear weapon in the item data");
+    let rear = u8::try_from(rear).expect("port id fits u8");
+    for sim_time in [73u8, 74, 148, 149] {
+        let f = |g: &mut Game| {
+            let m = &mut g.game_menu;
+            m.cur_sel[usize::from(gm::MENU_UPGRADES)] = 4;
+            m.cur_sel[usize::from(gm::MENU_UPGRADE_SUB)] = 2;
+            m.menu_choices[usize::from(gm::MENU_UPGRADE_SUB)] = 5;
+            m.weapon_sim_time = sim_time;
+            m.cur_menu = i16::from(gm::MENU_UPGRADE_SUB);
+            (m.left_power, m.right_power, m.right_power_afford) = (true, true, true);
+            (g.mainint.upgrade_cost, g.mainint.downgrade_cost) = (750, 250);
+            let p = &mut g.player.player[0];
+            p.items.ship = 1;
+            p.items.weapon[1].power = 3;
+            p.items.weapon[1].id = rear;
+            (p.x, p.y) = (100, 120);
+        };
+        // SAFETY: plain C call; every index is in range.
+        run(
+            &mut d,
+            f,
+            || unsafe { b::JE_weaponSimUpdate() },
+            gm::je_weapon_sim_update,
+        );
+    }
+}
+
 /// Rust only (upstream reads outside its tables for these): items past the
 /// item tables and the illustration tables draw nothing for that part, and
 /// selections before the item list count as "None" (`D-UB-GAMEMENU-2`).
