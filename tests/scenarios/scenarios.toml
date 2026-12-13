@@ -14,7 +14,8 @@
 # Scripts in `runs/` belong to the scenario that names them.
 
 [demo-cycle]
-# Logos, title, 30 s idle, then each of the five demos in turn.
+# Logos, title, 30 s idle, then each of T2K's five demos in turn (from ~60, ~270,
+# ~480, ~570 and ~660 s); the first one again from ~780 s.
 until_ms = 900000
 
 [demo-menu]
@@ -24,13 +25,15 @@ until_ms = 900000
 until_ms = 60000
 
 [journey-new-game-shop]
-# New game, episode 1, Normal; buy and sell in each shop category; enter level 1
-# (at ~52 s) and play ~620 frames.
-until_ms = 70000
+# New game, episode 5, Normal; buy and sell in each shop category (ship type and
+# the T2K Dragon Frost included); enter episode 5 level 1 (at ~59.4 s) and play
+# ~470 frames.
+until_ms = 75000
 
 [journey-save-load]
-# New game, buy, save to slot 1, quit to the title, load slot 1 (Game Menu at ~34 s).
-until_ms = 39000
+# New game, buy, save to slot 1 (confirmed in the "Are you sure" dialog), quit to
+# the title, load slot 1 (Game Menu at ~35.5 s).
+until_ms = 40500
 
 [journey-setup]
 # Change each setup option and quit (the game exits at ~29.5 s); the second run on
@@ -43,29 +46,65 @@ then = [{ input = "runs/journey-setup.2.ots", until_ms = 40000 }]
 until_ms = 47000
 
 [journey-arcade-2p]
-# 2 Player Arcade, episode 1, Normal; level 1 from ~22 s; player 2 on the mouse.
+# 2 Player Arcade (below T2K's 1 Player Timed Battle), episode 1, Normal; level 1
+# from ~21 s; player 2 on the mouse.
 until_ms = 48000
 
 [journey-destruct]
-# DESTRUCT typed at the title; one CPU-vs-CPU round (~110 s); back to the title.
-until_ms = 119000
+# DESTRUCT typed at the title; one CPU-vs-CPU round (~154 s); back to the title
+# (~158.6 s).
+until_ms = 161000
 
 [journey-jukebox]
 # Setup, Jukebox: songs, stop/restart, text, sound effects; back to the title.
 until_ms = 46000
 
 [journey-datacube]
-# New game; read two datacubes; back to the Game Menu.
-until_ms = 28000
+# New game; read three of episode 1's four datacubes; back to the Game Menu.
+until_ms = 33000
 
 [journey-pause]
 # New game, level 1 (from ~19 s); pause/resume; in-game menu.
 until_ms = 38000
 
+[journey-episode5]
+# New game in T2K's episode 5, Normal; its first level from ~19 s, firing: T2K
+# enemies throughout, "** Danger! **" at ~66 s, the boss at ~101 s.
+until_ms = 106000
+
+[journey-timed-battle]
+# 1 Player Timed Battle, Savara, Normal; the timer runs out at ~174 s; level-end
+# screen; high-score entry and the Savara table; quit (the game exits at ~199.5 s).
+until_ms = 202000
+
+[journey-super-arcade]
+# LIZARD at the title: the Dragon (super arcade ship 8), episode 1, from ~18.5 s;
+# Quit Game; PRETZEL: the Pretzel Pete Truck (ship 9), episode 5, from ~55 s.
+until_ms = 75000
+
+[journey-highscores]
+# High Scores: all eight pages (five episodes, three Timed Battle tables) with the
+# arrow keys and the mouse; out with the right mouse button, in again, Escape.
+until_ms = 30000
+
+[journey-mouse]
+# opentyrian.cfg from journey-mouse.userdir maps the mouse buttons; Options, Mouse
+# shows them; level 1 (from ~33.5 s) played with the mouse buttons only.
+until_ms = 50500
+
+[journey-xmas-override]
+# `--xmas`: Christmas mode without the prompt; level 1 from ~19 s. The second run
+# uses `--no-xmas` and quits (~9.0 s). The runners' time() is fixed (2001-09-09),
+# so the December detection and its prompt are not reachable from a scenario.
+until_ms = 30000
+args = ["--xmas"]
+then = [{ input = "runs/journey-xmas-override.2.ots", until_ms = 20000, args = ["--no-xmas"] }]
+
 [netplay-crossplay]
 # `cargo xtask crossplay`: the C engine (player 1) and the Rust engine (player 2)
 # play episode 1 level 1 over UDP on 127.0.0.1 in real time. Player 1 picks the
-# episode and difficulty; both choose Play Next Level; the level starts at ~10 s.
+# episode (the first of T2K's five) and difficulty; both choose Play Next Level;
+# the level starts at ~10 s.
 until_ms = 45000
 clock = "real"
 net = "udp"
