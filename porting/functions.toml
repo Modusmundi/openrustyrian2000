@@ -905,7 +905,7 @@ notes = ""
 c = "destruct.c::JE_introScreen"
 c_sha = "4aee224357e6"
 rust = "rustyrian_core::destruct::je_intro_screen"
-status = "verified"
+status = "stale"
 verify = ["diff:destruct::screens_match_c", "diff:destruct::destruct_game_matches_c"]
 notes = ""
 
@@ -3673,7 +3673,7 @@ notes = ""
 c = "opentyr.c::main"
 c_sha = "1cdd4c89bdd3"
 rust = "rustyrian_core::opentyr::main"
-status = "verified"
+status = "stale"
 verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches"]
 waived_lines = [{ line = 917, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
 notes = ""
