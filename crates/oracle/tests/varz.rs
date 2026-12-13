@@ -348,7 +348,10 @@ fn any_special() -> impl Strategy<Value = (u8, u8, u16)> {
 proptest! {
     /// Shop and custom ships for both players, any generator; the custom
     /// ships' graphic numbers are kept in `1..=15` (C indexes `GR[tempW-1]`,
-    /// `varz.c:380`; divergence D-UB-VARZ-2 covers the rest).
+    /// `varz.c:380`; divergence D-UB-VARZ-2 covers the rest). Player 0's
+    /// custom ship uses an extra-shapes graphic (8..=15): C picks its sheet
+    /// from `ships[ship]` first, which for a custom ship reads past `ships`
+    /// (D-UB-VARZ-2; `out_of_table_item_reads_are_zero` checks the rest).
     #[test]
     fn je_get_ship_info_matches(
         frame in prop::sample::select(&FRAMES[..]),
@@ -365,6 +368,10 @@ proptest! {
             g.editship.extra_ships.copy_from_slice(&extra);
             for (k, &gr) in graphics.iter().enumerate() {
                 g.editship.extra_ships[k * 15] = gr;
+            }
+            if ships.0 > 90 {
+                let k = usize::from(ships.0 - 91) * 15;
+                g.editship.extra_ships[k] = 8 + g.editship.extra_ships[k] % 8;
             }
             // Ships without animation frames (none in the freeware data).
             for (s, still) in [(ships.0, still.0), (ships.1, still.1)] {
@@ -641,6 +648,12 @@ fn out_of_table_item_reads_are_zero() {
     vz::je_get_ship_info(&mut d.game);
     assert_eq!(d.game.player.player[0].armor, 0);
     assert_eq!(d.game.config.power_add, 0);
+    // A custom ship with a regular-sheet graphic: `ships[ship]` past the
+    // table reads as zero, so the regular ship sheet stays selected.
+    d.game.player.player[0].items.ship = 92;
+    d.game.editship.extra_ships[15] = 3;
+    vz::je_get_ship_info(&mut d.game);
+    assert_eq!(d.game.varz.ship_gr_ptr, Some(Sprite2Ref::SpriteSheet9));
 }
 
 /// Each function once from the frame-500 fixture, comparing the whole game
