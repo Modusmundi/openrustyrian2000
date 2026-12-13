@@ -14,7 +14,7 @@
 //!
 //! and exits 1. `--bless` copies the C traces to `tests/golden/`.
 //!
-//! C keeps its files in `<userdir>/opentyrian`, Rust in `<userdir>/openrustyrian2000`
+//! C keeps its files in `<userdir>/opentyrian2000`, Rust in `<userdir>/openrustyrian2000`
 //! (rule R14); the user-directory comparison maps one onto the other.
 
 use crate::scenario::{self, RunSpec};
@@ -52,13 +52,13 @@ impl Side {
         }
     }
 
-    /// The engine's directory under the user directory: C uses `opentyrian`,
-    /// Rust `openrustyrian2000`; either side may be a C runner (`--rust-runner
+    /// The engine's directory under the user directory: C uses
+    /// `opentyrian2000`, Rust `openrustyrian2000`; either side may be a C runner (`--rust-runner
     /// ot-ref-run`), so the other name is the fallback.
     fn engine_dir(self, userdir: &Path) -> Option<PathBuf> {
         let order = match self {
-            Side::C => ["opentyrian", "openrustyrian2000"],
-            Side::Rust => ["openrustyrian2000", "opentyrian"],
+            Side::C => ["opentyrian2000", "openrustyrian2000"],
+            Side::Rust => ["openrustyrian2000", "opentyrian2000"],
         };
         order.iter().map(|n| userdir.join(n)).find(|p| p.is_dir())
     }
@@ -495,7 +495,7 @@ impl Diagnosis<'_> {
 const MAX_FIELDS: usize = 200;
 
 /// Fields that differ between the engines by design: the user directory
-/// path ends in `opentyrian` for C and `openrustyrian2000` for Rust (rule R14), and
+/// path ends in `opentyrian2000` for C and `openrustyrian2000` for Rust (rule R14), and
 /// reruns use different directories.
 const ENGINE_FIELDS: [&str; 2] = ["file.user_dir_path", "file.user_dir_path_len"];
 
@@ -811,7 +811,10 @@ mod tests {
     #[test]
     fn trees_and_images() -> Result<()> {
         let tmp = std::env::temp_dir().join(format!("xtask-parity-{}", std::process::id()));
-        let (a, b) = (tmp.join("a/opentyrian"), tmp.join("b/openrustyrian2000"));
+        let (a, b) = (
+            tmp.join("a/opentyrian2000"),
+            tmp.join("b/openrustyrian2000"),
+        );
         std::fs::create_dir_all(&a)?;
         std::fs::create_dir_all(&b)?;
         std::fs::write(a.join("tyrian.cfg"), [1, 2, 3])?;

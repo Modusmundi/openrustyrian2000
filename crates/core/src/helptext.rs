@@ -259,6 +259,18 @@ const MENU_INT_ENTRIES: [u32; MENU_MAX + 1] = [
     6,
 ];
 
+/// `setup_entries`: strings per skipped setup block.
+const SETUP_ENTRIES: [u32; 10] = [10, 5, 4, 4, 5, 7, 7, 21, 3, 3];
+
+/// `strcpy(rows[dst], rows[src])`: the source string and its NUL (rows of one
+/// table share a size, and the loader always terminates them).
+fn strcpy_row<const N: usize>(rows: &mut [[u8; N]], dst: usize, src: usize) {
+    let s = rows[src];
+    let n = c_str(&s).len();
+    rows[dst][..n].copy_from_slice(&s[..n]);
+    rows[dst][n] = 0;
+}
+
 /// Reads a block: a skipped header string, `rows` strings, and (unless
 /// `trailer` is false) a skipped trailer string.
 fn read_block<const N: usize>(file: &mut File, rows: &mut [[u8; N]], trailer: bool) {
@@ -305,6 +317,11 @@ pub fn je_load_help_text(g: &mut Game) -> Flow {
     read_block(f, &mut h.menu_int[6][..menu(6)], true);
     /*Main Menu*/
     read_block(f, &mut h.menu_text, true);
+
+    // OpenTyrian2000 Override
+    strcpy_row(&mut h.menu_text, 6, 5);
+    strcpy_row(&mut h.menu_text, 5, 4);
+    h.menu_text[4][..6].copy_from_slice(b"Setup\0");
     /*Event text*/
     read_block(f, &mut h.outputs, true);
     /*Help topics*/
@@ -362,8 +379,30 @@ pub fn je_load_help_text(g: &mut Game) -> Flow {
         read_encrypted_string(f, Some(&mut info[1]));
     }
     read_encrypted_string(f, None);
-    /*Menu 12 - Network Options*/
-    read_block(f, &mut h.menu_int[14][..menu(14)], false);
+    /*Menu 14 - Super Tyrian*/
+    read_block(f, &mut h.menu_int[14][..menu(14)], true);
+    /*Timed Battle Planets*/
+    read_block(f, &mut m.timed_battle_name, true);
+    /*Setup entries, skipped since we don't use them*/
+    for entries in SETUP_ENTRIES {
+        read_encrypted_string(f, None);
+        for _ in 0..entries {
+            read_encrypted_string(f, None);
+        }
+        read_encrypted_string(f, None);
+    }
+    /*Menu 15 - Mouse Settings*/
+    read_block(f, &mut h.menu_int[15][..menu(15)], true);
+    /*Tyrian Licensing Info*/
+    read_block(f, &mut h.licensing_info, true);
+    /*Default High Score Names*/
+    read_block(f, &mut g.config.default_high_score_names, true);
+    /*Default Team Names*/
+    read_block(f, &mut g.config.default_team_names, true);
+    /*Ordering Info?*/
+    read_block(f, &mut h.ordering_info, true);
+    /*Super Tyrian text*/
+    read_block(f, &mut h.super_tyrian_text, false);
 
     if file.error {
         let message = format!(

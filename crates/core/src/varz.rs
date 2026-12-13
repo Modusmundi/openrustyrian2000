@@ -58,6 +58,7 @@ pub enum Sprite2Ref {
     SpriteSheet10,
     SpriteSheet11,
     SpriteSheet12,
+    SpriteSheetT2000,
     /// `&extraShapes` (`editship.c`).
     ExtraShapes,
 }
@@ -833,7 +834,13 @@ fn seg(g: &Game) -> ScreenId {
 
 #[doc(alias = "JE_getShipInfo")]
 pub fn je_get_ship_info(g: &mut Game) {
-    g.varz.ship_gr_ptr = Some(Sprite2Ref::SpriteSheet9);
+    g.varz.ship_gr_ptr = Some(
+        if ship(g, g.player.player[0].items.ship).shipgraphic > 500 {
+            Sprite2Ref::SpriteSheetT2000
+        } else {
+            Sprite2Ref::SpriteSheet9
+        },
+    );
     g.varz.ship_gr2ptr = Some(Sprite2Ref::SpriteSheet9);
 
     g.config.power_add = u32::from(power_sys(g, g.player.player[0].items.generator).power);
@@ -847,7 +854,10 @@ pub fn je_get_ship_info(g: &mut Game) {
         g.varz.ship_gr_ptr = ptr;
         g.player.player[0].armor = u32::from(extra_ship(g, usize::from(base) + 7));
     } else {
-        g.varz.ship_gr = ship(g, ship0).shipgraphic;
+        let t2000 = g.varz.ship_gr_ptr == Some(Sprite2Ref::SpriteSheetT2000);
+        g.varz.ship_gr = ship(g, ship0)
+            .shipgraphic
+            .wrapping_sub(if t2000 { 500 } else { 0 });
         g.player.player[0].armor = u32::from(ship(g, ship0).dmg);
     }
 

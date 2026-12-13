@@ -35,25 +35,20 @@ fn bytes(p: &Path) -> Vec<u8> {
     p.as_os_str().as_bytes().to_vec()
 }
 
-/// `menus.c`'s name tables as C holds them.
-fn c_menu_names() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
-    // SAFETY: C runs only on this thread, inside calls we make.
-    unsafe {
-        let flat = |p: *const u8, n: usize| std::slice::from_raw_parts(p, n).to_vec();
-        (
-            flat((&raw const b::episode_name).cast(), 6 * 31),
-            flat((&raw const b::difficulty_name).cast(), 7 * 21),
-            flat((&raw const b::gameplay_name).cast(), 5 * 26),
-        )
-    }
-}
-
-fn rust_menu_names(g: &rustyrian_core::Game) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
-    (
-        g.menus.episode_name.concat(),
-        g.menus.difficulty_name.concat(),
-        g.menus.gameplay_name.concat(),
-    )
+/// The tables `JE_loadHelpText` fills outside `helptext.c`: `menus.c`'s
+/// name tables and `config.c`'s default high-score and team names.
+fn other_tables_eq(g: &rustyrian_core::Game, label: &str) {
+    assert_eq!(
+        diff::load::<rustyrian_core::menus::State>(),
+        g.menus,
+        "{label}"
+    );
+    let c = diff::load::<rustyrian_core::config::State>();
+    assert_eq!(
+        c.default_high_score_names, g.config.default_high_score_names,
+        "{label}"
+    );
+    assert_eq!(c.default_team_names, g.config.default_team_names, "{label}");
 }
 
 /// Runs `JE_loadHelpText` in both engines with the data directory `dir`.
@@ -75,8 +70,10 @@ fn je_load_help_text_matches_on_real_data() {
     assert_eq!(c, None);
     assert_eq!(r, Ok(()));
     assert_eq!(diff::load::<State>(), d.game.helptext);
-    assert_eq!(c_menu_names(), rust_menu_names(&d.game));
+    other_tables_eq(&d.game, "real data");
     assert_ne!(d.game.helptext, State::default());
+    assert_ne!(d.game.config.default_team_names[9], [0; 25]);
+    assert_ne!(d.game.menus.timed_battle_name[3], [0; 23]);
     assert_eq!(d.c_calls(), d.rust_calls());
 }
 
@@ -138,7 +135,7 @@ fn je_load_help_text_truncated_file_matches() {
             failed += 1;
         }
         assert_eq!(diff::load::<State>(), d.game.helptext, "{len}");
-        assert_eq!(c_menu_names(), rust_menu_names(&d.game));
+        other_tables_eq(&d.game, &format!("{len}"));
         assert_eq!(d.c_calls(), d.rust_calls(), "{len}");
     }
     assert!(failed >= 4, "short files must hit the read-error path");

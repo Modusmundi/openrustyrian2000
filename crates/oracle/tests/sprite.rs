@@ -94,6 +94,7 @@ fn c_sheet(r: Sprite2Ref) -> b::Sprite2_array {
             Sprite2Ref::SpriteSheet10 => *global(&raw const b::spriteSheet10),
             Sprite2Ref::SpriteSheet11 => *global(&raw const b::spriteSheet11),
             Sprite2Ref::SpriteSheet12 => *global(&raw const b::spriteSheet12),
+            Sprite2Ref::SpriteSheetT2000 => *global(&raw const b::spriteSheetT2000),
             Sprite2Ref::ExtraShapes => *global(&raw const b::extraShapes),
         }
     }
@@ -113,6 +114,7 @@ fn c_sheet_mut(r: Sprite2Ref) -> *mut b::Sprite2_array {
         Sprite2Ref::SpriteSheet10 => &raw mut b::spriteSheet10,
         Sprite2Ref::SpriteSheet11 => &raw mut b::spriteSheet11,
         Sprite2Ref::SpriteSheet12 => &raw mut b::spriteSheet12,
+        Sprite2Ref::SpriteSheetT2000 => &raw mut b::spriteSheetT2000,
         Sprite2Ref::ExtraShapes => &raw mut b::extraShapes,
     }
 }
@@ -184,6 +186,7 @@ fn mirror_round_trip() {
         size: 77,
         data: None,
     };
+    s.sprite_sheet_t2000 = sheet(10);
     s.store_to_c();
     assert_eq!(diff::load::<State>(), s);
     // Storing again replaces (and frees) the blocks stored above.
@@ -210,10 +213,11 @@ fn je_load_main_shape_tables_matches_on_real_data() {
             &sp.sprite_sheet10,
             &sp.sprite_sheet11,
             &sp.sprite_sheet12,
+            &sp.sprite_sheet_t2000,
         ] {
             assert!(s::sprite2s_valid(sheet), "{filename}");
         }
-        assert!(d.game.sprite.sprite_sheet12.data.is_some());
+        assert!(d.game.sprite.sprite_sheet_t2000.data.is_some());
 
         for table in 0..s::SPRITE_TABLES_MAX as u32 {
             for index in 0..s::SPRITES_PER_TABLE_MAX as u32 {
@@ -258,16 +262,16 @@ fn je_load_main_shape_tables_missing_file_matches() {
 fn je_load_main_shape_tables_truncated_files_match() {
     let full = std::fs::read(data_dir().join("tyrian.shp")).expect("tyrian.shp");
     let mut halted = 0;
-    // Position 12 is the file length, so a cut before position 11 makes the
+    // Position 13 is the file length, so a cut before position 12 makes the
     // last sheet's size negative (C crashes); cuts are before the count or
     // inside the last sheet.
-    let pos11 =
-        u32::from_le_bytes(full[2 + 11 * 4..2 + 12 * 4].try_into().expect("4 bytes")) as usize;
-    let mut cases: Vec<Vec<u8>> = [0, 1, 2, pos11, pos11 + 1]
+    let pos12 =
+        u32::from_le_bytes(full[2 + 12 * 4..2 + 13 * 4].try_into().expect("4 bytes")) as usize;
+    let mut cases: Vec<Vec<u8>> = [0, 1, 2, pos12, pos12 + 1]
         .iter()
         .map(|&n| full[..n].to_vec())
         .collect();
-    // fewer than 12 positions: the rest default to the file length
+    // fewer than 13 positions: the rest default to the file length
     let mut short = full.clone();
     short[0] = 9;
     cases.push(short);
@@ -284,7 +288,7 @@ fn je_load_main_shape_tables_truncated_files_match() {
     // Cut inside the last sheet: its sprites run past its end. C loads it
     // (and would read past the block when drawing them); Rust rejects it at
     // load (`D-UB-SPRITE-1`).
-    for n in [(pos11 + full.len()) / 2, full.len() - 1] {
+    for n in [(pos12 + full.len()) / 2, full.len() - 1] {
         let dir = tmp(&format!("cut{n}"));
         std::fs::write(dir.join("tyrian.shp"), &full[..n]).expect("write");
         let mut d = setup(&dir);
@@ -292,9 +296,9 @@ fn je_load_main_shape_tables_truncated_files_match() {
         assert_eq!(c, None, "cut {n}");
         assert_eq!(r, Err(Halt { code: 1 }), "cut {n}");
         let mut c_state = diff::load::<State>();
-        assert!(!s::sprite2s_valid(&c_state.sprite_sheet12), "cut {n}");
+        assert!(!s::sprite2s_valid(&c_state.sprite_sheet_t2000), "cut {n}");
         // Everything else loaded identically.
-        c_state.sprite_sheet12 = d.game.sprite.sprite_sheet12.clone();
+        c_state.sprite_sheet_t2000 = d.game.sprite.sprite_sheet_t2000.clone();
         assert_eq!(c_state, d.game.sprite, "cut {n}");
     }
     assert!(halted >= 3, "{halted}");

@@ -26,7 +26,7 @@ pub fn sprite2_ref_from_c(p: *const b::Sprite2_array) -> Option<Sprite2Ref> {
     panic!("Sprite2_array pointer is not one of upstream's sheets");
 }
 
-fn all_sprite2_refs() -> [Sprite2Ref; 13] {
+fn all_sprite2_refs() -> [Sprite2Ref; 14] {
     use Sprite2Ref::*;
     [
         ShopSpriteSheet,
@@ -41,6 +41,7 @@ fn all_sprite2_refs() -> [Sprite2Ref; 13] {
         SpriteSheet10,
         SpriteSheet11,
         SpriteSheet12,
+        SpriteSheetT2000,
         ExtraShapes,
     ]
 }
@@ -69,6 +70,7 @@ pub fn sprite2_ref_to_c(r: Option<Sprite2Ref>) -> *mut b::Sprite2_array {
         SpriteSheet10 => &raw mut b::spriteSheet10,
         SpriteSheet11 => &raw mut b::spriteSheet11,
         SpriteSheet12 => &raw mut b::spriteSheet12,
+        SpriteSheetT2000 => &raw mut b::spriteSheetT2000,
         ExtraShapes => &raw mut b::extraShapes,
     }
 }
