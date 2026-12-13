@@ -65,6 +65,8 @@ __typeof__(void) ot_s_config_loadOpenTyrianConfig(void);
 __typeof__(void) ot_s_config_saveOpenTyrianConfig(void);
 __typeof__(void) ot_s_config_playeritems_to_pitems(__typeof__(JE_byte *), __typeof__(PlayerItems *), __typeof__(JE_byte));
 __typeof__(void) ot_s_config_pitems_to_playeritems(__typeof__(PlayerItems *), __typeof__(JE_byte *), __typeof__(JE_byte *));
+void *ot_sv_config_defaultHighScoreNames(void);
+void *ot_sv_config_defaultTeamNames(void);
 void *ot_sv_config_smoothies(void);
 void *ot_sv_config_starShowVGASpecialCode(void);
 void *ot_sv_config_cubeMax(void);
@@ -74,6 +76,7 @@ void *ot_sv_config_gameHasRepeated(void);
 void *ot_sv_config_difficultyLevel(void);
 void *ot_sv_config_oldDifficultyLevel(void);
 void *ot_sv_config_initialDifficulty(void);
+void *ot_sv_config_timeBattleSelection(void);
 void *ot_sv_config_lastPower(void);
 void *ot_sv_config_power(void);
 void *ot_sv_config_powerAdd(void);
@@ -89,6 +92,7 @@ void *ot_sv_config_mainLevel(void);
 void *ot_sv_config_nextLevel(void);
 void *ot_sv_config_saveLevel(void);
 void *ot_sv_config_keySettings(void);
+void *ot_sv_config_mouseSettings(void);
 void *ot_sv_config_levelBrightness(void);
 void *ot_sv_config_levelBrightnessChg(void);
 void *ot_sv_config_levelFilter(void);
@@ -102,6 +106,7 @@ void *ot_sv_config_galagaMode(void);
 void *ot_sv_config_extraGame(void);
 void *ot_sv_config_onePlayerAction(void);
 void *ot_sv_config_superTyrian(void);
+void *ot_sv_config_timedBattleMode(void);
 void *ot_sv_config_twoPlayerLinked(void);
 void *ot_sv_config_twoPlayerMode(void);
 void *ot_sv_config_trentWin(void);
@@ -129,6 +134,7 @@ void *ot_sv_config_fastPlay(void);
 void *ot_sv_config_gameSpeed(void);
 void *ot_sv_config_processorType(void);
 void *ot_sv_config_saveFiles(void);
+void *ot_sv_config_t2kHighScores(void);
 void *ot_sv_config_editorItemAvail(void);
 void *ot_sv_config_editorLevel(void);
 void *ot_sv_config_opentyrian_config(void);
@@ -141,6 +147,7 @@ void *ot_sv_config_joyButtonAssign(void);
 void *ot_sv_config_inputDevice1(void);
 void *ot_sv_config_inputDevice2(void);
 void *ot_sv_config_dosKeySettings(void);
+void *ot_sv_config_configuration_loaded(void);
 
 /* config_file.c */
 __typeof__(ConfigString) ot_s_config_file_string_init_len(__typeof__(const char *), __typeof__(size_t));
@@ -318,6 +325,7 @@ void *ot_sv_game_menu_leftPower(void);
 void *ot_sv_game_menu_rightPower(void);
 void *ot_sv_game_menu_rightPowerAfford(void);
 void *ot_sv_game_menu_currentCube(void);
+void *ot_sv_game_menu_weaponSimTime(void);
 void *ot_sv_game_menu_planetAni(void);
 void *ot_sv_game_menu_planetAniWait(void);
 void *ot_sv_game_menu_currentDotNum(void);
@@ -358,6 +366,9 @@ void *ot_sv_helptext_destructHelp(void);
 void *ot_sv_helptext_weaponNames(void);
 void *ot_sv_helptext_destructModeName(void);
 void *ot_sv_helptext_shipInfo(void);
+void *ot_sv_helptext_licensingInfo(void);
+void *ot_sv_helptext_orderingInfo(void);
+void *ot_sv_helptext_superTyrianText(void);
 void *ot_sv_helptext_menuInt(void);
 
 /* joystick.c */
@@ -382,6 +393,7 @@ void *ot_sv_keyboard_keyboardInputsCount(void);
 void *ot_sv_keyboard_mouseX(void);
 void *ot_sv_keyboard_mouseY(void);
 void *ot_sv_keyboard_mouseButtonsDown(void);
+void *ot_sv_keyboard_mouse_pressed(void);
 void *ot_sv_keyboard_mouseInputs(void);
 void *ot_sv_keyboard_mouseInputsFront(void);
 void *ot_sv_keyboard_mouseInputsBack(void);
@@ -477,12 +489,12 @@ __typeof__(void) ot_s_memwriter_storeU32(__typeof__(uint8_t *), __typeof__(uint3
 void *ot_sv_menus_episode_name(void);
 void *ot_sv_menus_difficulty_name(void);
 void *ot_sv_menus_gameplay_name(void);
+void *ot_sv_menus_timed_battle_name(void);
 
 /* mouse.c */
 __typeof__(void) ot_s_mouse_JE_drawShapeTypeOne(__typeof__(JE_word), __typeof__(JE_word), __typeof__(JE_byte *));
 __typeof__(void) ot_s_mouse_JE_grabShapeTypeOne(__typeof__(JE_word), __typeof__(JE_word), __typeof__(JE_byte *));
 void *ot_sv_mouse_has_mouse(void);
-void *ot_sv_mouse_mouse_has_three_buttons(void);
 void *ot_sv_mouse_mouseInactive(void);
 void *ot_sv_mouse_mouseCursor(void);
 void *ot_sv_mouse_mouseGrabX(void);
@@ -643,6 +655,7 @@ void *ot_sv_sprite_spriteSheet9(void);
 void *ot_sv_sprite_spriteSheet10(void);
 void *ot_sv_sprite_spriteSheet11(void);
 void *ot_sv_sprite_spriteSheet12(void);
+void *ot_sv_sprite_spriteSheetT2000(void);
 
 /* starlib.c */
 void *ot_sv_starlib_tempX(void);
@@ -842,6 +855,7 @@ void *ot_sv_video_scale_hqNx_YUV2(void);
 
 /* xmas.c */
 void *ot_sv_xmas_xmas(void);
+void *ot_sv_xmas_override_xmas(void);
 
 /* header inlines */
 __typeof__(uint8_t) ot_i_file_fileReadU8(__typeof__(File *));

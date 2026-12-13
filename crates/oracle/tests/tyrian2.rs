@@ -62,7 +62,7 @@ fn set_avail(d: &mut Diff, i: usize, v: u8) {
 /// sheet, an unloaded table, none).
 #[test]
 fn je_new_enemy_matches_on_every_enemy_record() {
-    for (ep, frame) in [(1u8, 500u64), (2, 2000), (3, 500), (4, 2000)] {
+    for (ep, frame) in [(1u8, 500u64), (2, 2000), (3, 500), (4, 2000), (5, 500)] {
         let mut d = Diff::new();
         fixture_game(&mut d, frame);
         d.store_to_c();
@@ -510,19 +510,33 @@ fn intro_logos_matches() {
 
 /// The SuperTyrian start screen, with and without SCROLL LOCK held, ended
 /// by a key, by a mouse click, or by a key after SCROLL LOCK presses (which
-/// do not count).
+/// do not count); then the episode menu, accepted (on episode 1 or 5) or
+/// cancelled (back to the title song, `false`).
 #[test]
 fn new_super_tyrian_game_matches() {
-    let scripts = [
-        taps(1_000, 21_000),
-        "ots 1\n@1000 mouse-down 1\n@1045 mouse-up 1\n".to_owned(),
-        "ots 1\n@900 key-down 71\n@945 key-up 71\n@2000 key-down SPACE\n@2045 key-up SPACE\n"
-            .to_owned(),
+    let after = |ms: u32, keys: &[&'static str]| {
+        let acts: Vec<(Act, u32)> = keys.iter().map(|&k| (Act::Key(k), 1_500)).collect();
+        menu_script(output_rect(), ms, &acts)
+    };
+    let scripts: [(String, bool); 4] = [
+        (after(1_000, &["SPACE", "RETURN"]), true),
+        (
+            "ots 1\n@1000 mouse-down 1\n@1045 mouse-up 1\n".to_owned()
+                + after(3_000, &["UP", "RETURN"]).trim_start_matches("ots 1\n"),
+            true,
+        ),
+        (
+            "ots 1\n@900 key-down 71\n@945 key-up 71\n".to_owned()
+                + after(2_000, &["SPACE", "RETURN"]).trim_start_matches("ots 1\n"),
+            true,
+        ),
+        (after(1_000, &["SPACE", "ESCAPE"]), false),
     ];
     for scroll_lock in [false, true] {
-        for script in &scripts {
+        for (script, started) in &scripts {
             let mut rig = rig_on(script);
             rig.g.keyboard.keysactive[71] = scroll_lock;
+            rig.g.episodes.episode_avail = [true; 5];
             rig.g.helptext.p_name[0][..15].copy_from_slice(b"A long pilot nm");
             rig.store();
             // SAFETY: plain C call inside the guard.
@@ -530,7 +544,7 @@ fn new_super_tyrian_game_matches() {
                 || unsafe { b::newSuperTyrianGame() },
                 t2::new_super_tyrian_game,
             );
-            assert_eq!(r, Ok(()));
+            assert_eq!(r, Ok(*started), "{script}");
             rig.check();
         }
     }
@@ -1002,8 +1016,9 @@ fn shuffle_modes(d: &mut Diff, rng: &mut Rng) {
     c.two_player_mode = rng.one_in(3);
     c.one_player_action = rng.one_in(3);
     c.super_tyrian = rng.one_in(4);
+    c.timed_battle_mode = rng.one_in(3);
     c.super_arcade_mode = if rng.one_in(3) {
-        rng.range(1, 7) as u8
+        rng.range(1, 9) as u8
     } else {
         0
     };
@@ -1074,11 +1089,32 @@ fn synthetic_event(ty: u8, rng: &mut Rng, g: &Game, banks: &[i16]) -> JeEventRec
         }
         _ if CREATING_EVENTS.contains(&ty) => {
             ev.eventdat = rng.range(0, ENEMY_NUM as i64 - 3) as i16;
+            // T2000: an X position of -200 asks for a random one.
+            if rng.one_in(3) {
+                ev.eventdat2 = -200;
+            }
             if (49..=52).contains(&ty) {
                 ev.eventdat3 = rng.pick(&[0i8, 21, 26, 99, -5]);
             }
         }
-        4 => ev.eventdat = rng.range(0, 4) as i16,
+        4 | 83 => ev.eventdat = rng.range(0, 4) as i16,
+        // Set enemy launch: every enemy (link 99) or one link group; the
+        // launch type names an enemy record of either bank.
+        58 => {
+            ev.eventdat = rng.pick(&[0i16, 95, 300, 1001, 1500, ENEMY_NUM as i16]);
+            if rng.one_in(3) {
+                ev.eventdat4 = 99;
+            }
+        }
+        // Replace enemy: every enemy (link 0) or one link group, by a
+        // record of either bank.
+        59 | 68 => {
+            ev.eventdat = rng.range(0, ENEMY_NUM as i64) as i16;
+            if rng.one_in(3) {
+                ev.eventdat4 = 0;
+            }
+        }
+        99 => ev.eventdat = rng.range(0, 2) as i16,
         11 => ev.eventdat = rng.range(0, 2) as i16,
         16 => ev.eventdat = rng.range(-1, 11) as i16,
         25 => ev.eventdat = rng.range(0, 51) as i16,
@@ -1142,7 +1178,7 @@ fn je_event_system_matches_on_synthetic_events() {
         assert!(max_event > 10);
         let mut rng = Rng(0x9E37_79B9_7F4A_7C15 ^ frame);
         for pass in 0..16 {
-            for ty in 0..=90u8 {
+            for ty in (0..=90u8).chain([99]) {
                 let what = format!("frame {frame} pass {pass} type {ty}");
                 if rng.one_in(4) {
                     shuffle_modes(&mut d, &mut rng);
@@ -1221,7 +1257,7 @@ fn shipped_level_events(ep: u8) -> Vec<Vec<JeEventRecType>> {
 fn je_event_system_runs_every_shipped_event() {
     // Lock step from one fixture store per episode; whole-state comparison
     // per level (about 0.3 s), module comparison every 16 events.
-    for ep in 1..=4u8 {
+    for ep in 1..=5u8 {
         let mut d = Diff::new();
         fixture_game(&mut d, FRAMES[usize::from(ep) % 2]);
         d.store_to_c();
@@ -1244,7 +1280,7 @@ fn je_event_system_runs_every_shipped_event() {
             for loc in 1..=events.len() as u16 {
                 let what = format!("episode {ep} level {k} event {loc}");
                 let ev = d.game.tyrian2.event_rec[usize::from(loc) - 1];
-                if CREATING_EVENTS.contains(&ev.eventtype) {
+                if CREATING_EVENTS.contains(&ev.eventtype) || matches!(ev.eventtype, 59 | 68) {
                     free_some_slots(&mut d, &mut rng);
                 }
                 if ev.eventtype == 75 && ensure_event_75_ends(&mut d.game, &ev) {
@@ -1302,11 +1338,26 @@ fn key_script(keys: &[&'static str], gap: u32) -> String {
     menu_script(output_rect(), 1_000, &acts)
 }
 
-/// `newGame`: every game mode, every episode's starting cash, the rich
-/// mode, and cancelling in each of the three menus.
+/// `newGame`: every game mode (timed battle on either of its episodes),
+/// every episode's starting cash, the rich mode, and cancelling in each of
+/// the menus.
 #[test]
 fn new_game_matches() {
-    let runs: [(&[&'static str], bool); 10] = [
+    let runs: [(&[&'static str], bool); 15] = [
+        (
+            &["DOWN", "DOWN", "DOWN", "RETURN", "RETURN", "RETURN"],
+            false,
+        ),
+        (
+            &["DOWN", "DOWN", "RETURN", "DOWN", "RETURN", "RETURN"],
+            false,
+        ),
+        (&["DOWN", "DOWN", "RETURN", "ESCAPE"], false),
+        (&["DOWN", "DOWN", "RETURN", "RETURN", "ESCAPE"], false),
+        (
+            &["RETURN", "DOWN", "DOWN", "DOWN", "DOWN", "RETURN", "RETURN"],
+            false,
+        ),
         (&["RETURN", "RETURN", "RETURN"], false),
         (&["RETURN", "DOWN", "RETURN", "RETURN"], false),
         (&["RETURN", "DOWN", "DOWN", "RETURN", "RETURN"], false),
@@ -1334,7 +1385,7 @@ fn new_game_matches() {
 /// `newSuperArcadeGame` for every super-arcade ship, started or cancelled.
 #[test]
 fn new_super_arcade_game_matches() {
-    for i in 0..7u32 {
+    for i in 0..9u32 {
         let keys: &[&'static str] = if i == 4 {
             &["ESCAPE"]
         } else {
@@ -1524,10 +1575,18 @@ fn title_screen_matches() {
             acts.push((Key("Z"), 200));
         }
         acts.extend(name.chars().map(|c| (Key(letter(c)), 200)));
-        if i < 7 {
+        if i < usize::from(rustyrian_core::varz::SA_LASTSHIP) {
             let confirm = if i == 1 { "ESCAPE" } else { "RETURN" };
             acts.extend([
                 (Key(confirm), 1_500),
+                (Key("RETURN"), 1_500),
+                (Key("RETURN"), 1_500),
+            ]);
+        } else if i + 1 == usize::from(rustyrian_core::varz::SA_ENGAGE) {
+            // SuperTyrian: past its screen, then the episode menu.
+            // (JE_whoa takes the first key.)
+            acts.extend([
+                (Key("SPACE"), 1_500),
                 (Key("RETURN"), 1_500),
                 (Key("RETURN"), 1_500),
             ]);
@@ -1535,6 +1594,12 @@ fn title_screen_matches() {
         let started = run_title(&acts, false);
         assert_eq!(started, i != 1, "name {i} {name}");
     }
+    // SuperTyrian cancelled in the episode menu: back to the menu (then ESC).
+    let engage = &names[usize::from(rustyrian_core::varz::SA_ENGAGE) - 1];
+    let mut acts: Vec<(Act, u32)> = vec![(Key("F1"), 1_200)];
+    acts.extend(engage.chars().map(|c| (Key(letter(c)), 200)));
+    acts.extend([(Key("SPACE"), 1_500), (Key("ESCAPE"), 1_500)]);
+    assert!(!run_title(&acts, false), "SuperTyrian cancelled");
 }
 
 // ---------------------------------------------------------------------------
@@ -1690,11 +1755,16 @@ fn je_load_map_loads_every_level_of_episode_4() {
     load_every_level(4);
 }
 
+#[test]
+fn je_load_map_loads_every_level_of_episode_5() {
+    load_every_level(5);
+}
+
 /// Crafted episode scripts: `sections` for episode `ep`, and for every other
 /// episode one section starting its first level (`JE_nextEpisode` moves on
 /// to one).
 fn crafted_scripts(name: &str, ep: u8, sections: &[Vec<String>]) -> std::path::PathBuf {
-    let files: Vec<(String, Vec<u8>)> = (1..=4u8)
+    let files: Vec<(String, Vec<u8>)> = (1..=5u8)
         .map(|e| {
             let lines: Vec<String> = if e == ep {
                 sections
@@ -1821,6 +1891,52 @@ fn je_load_map_runs_script_commands() {
         |_| {},
     );
     assert_eq!(r, Ok(()));
+}
+
+/// The timed-battle commands: `]T[` jumps to the section of the chosen
+/// battle (each of the five columns) and `]q[` checks the high score and
+/// returns to the title screen; outside a timed battle both are skipped.
+#[test]
+fn je_load_map_runs_timed_battle_commands() {
+    let levels = (3..=8u8).map(|k| vec![level_line(k, &format!("BATTLE {k}"), k, k, false, false)]);
+    let with_first = |first: &[&str]| -> Vec<Vec<String>> {
+        let mut v = vec![lines(first), vec![]];
+        v.extend(levels.clone());
+        v
+    };
+    let jump = with_first(&["]T[ 03 04 05 06 07", "]J[ 08"]);
+    let quit = with_first(&["]q[", "]J[ 08"]);
+    for ep in [1u8, 5] {
+        for timed in [false, true] {
+            for sel in 1..=5u8 {
+                let r = run_script_case(
+                    &format!("timed-{ep}-{sel}-{timed}"),
+                    ep,
+                    &jump,
+                    "ots 1\n",
+                    |g| {
+                        g.config.timed_battle_mode = timed;
+                        g.config.time_battle_selection = sel;
+                    },
+                );
+                assert_eq!(r, Ok(()), "]T[ episode {ep} selection {sel} timed {timed}");
+            }
+            for cash in [0u64, 9_999_999] {
+                let r = run_script_case(
+                    &format!("timed-quit-{ep}-{timed}-{cash}"),
+                    ep,
+                    &quit,
+                    &returns_every(700),
+                    |g| {
+                        g.config.timed_battle_mode = timed;
+                        g.config.time_battle_selection = 2;
+                        g.player.player[0].cash = cash;
+                    },
+                );
+                assert_eq!(r, Ok(()), "]q[ episode {ep} timed {timed} cash {cash}");
+            }
+        }
+    }
 }
 
 /// The pans broken off by ESC: during the first (its input check), then at
@@ -2121,7 +2237,7 @@ fn je_load_map_refuses_invalid_level_data() {
         ),
         (
             "Level has an invalid event.",
-            crafted_level(|b, at| b[at + 10..at + 12].copy_from_slice(&900u16.to_le_bytes())),
+            crafted_level(|b, at| b[at + 10..at + 12].copy_from_slice(&2501u16.to_le_bytes())),
         ),
         (
             "Level has an invalid event.",
@@ -2531,7 +2647,7 @@ fn je_main_runs_level_features() {
     ];
     let rest: Vec<Event> = vec![
         (67, 1, 400, 4),
-        (68, 1, 0, 0),
+        (99, 1, 0, 0),
         (43, 0, 0, 0),
         (42, 0, 0, 0),
         (73, 1, 0, 0),
@@ -2604,6 +2720,56 @@ fn je_main_runs_level_features() {
     ];
     let (r, _, _) = run_main_on_level("main-layers-3", level_with_events(&layers), &script, |_| {});
     assert_eq!(r, Err(0));
+}
+
+/// A timed battle: the battle timer (event 84) counting down silently with
+/// the boss bar below it, enemies replaced and relaunched (events 58, 59,
+/// 85), the map stopped by event 83, until the window closes; and a lost
+/// battle, which returns to the title screen without loading the backup.
+#[test]
+fn je_main_plays_timed_battle() {
+    let events = [
+        (84, 1, 400, 6),
+        (6, 1500, 120, 0),
+        (6, 1100, -200, 0),
+        (58, 1001, 0, 0),
+        (59, 1003, 0, 0),
+        (85, 1002, 0, 0),
+        (83, 2, 0, 0),
+    ];
+    let script = play_script(9_000, &[]);
+    for timed in [true, false] {
+        let (r, frames, _) = run_main_on_level(
+            &format!("main-timed-{timed}"),
+            level_with_events(&events),
+            &script,
+            |g| {
+                g.config.timed_battle_mode = timed;
+                g.config.time_battle_selection = 1;
+                g.config.one_player_action = true;
+            },
+        );
+        assert_eq!(r, Err(0), "timed {timed}");
+        assert!(frames > 200, "timed {timed}: {frames} frames");
+    }
+    let mut s = String::from("ots 1\n");
+    for t in (60_000..110_000).step_by(3_000) {
+        s.push_str(&format!(
+            "@{t} key-down RETURN\n@{} key-up RETURN\n",
+            t + 45
+        ));
+    }
+    s.push_str("@115000 quit\n");
+    let (r, frames, section) =
+        run_main_on_level("main-timed-death", level_jumping_to(7_300), &s, |g| {
+            g.config.initial_difficulty = 4;
+            g.config.difficulty_level = 4;
+            g.config.timed_battle_mode = true;
+            g.config.time_battle_selection = 1;
+        });
+    assert_eq!(r, Ok(()));
+    assert_eq!(section, 0, "back to the title screen");
+    assert!(frames > 1_000, "{frames} frames");
 }
 
 /// A level that ends at once (backgrounds stopped, ready to end, no

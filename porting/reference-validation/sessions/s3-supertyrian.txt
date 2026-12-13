@@ -1,0 +1,37 @@
+# --- session 3d: Super Tyrian via the title code ENGAGE (newSuperTyrianGame, episode select)
+label title
+wait 1000
+type ENGAGE
+wait 3000
+shot c1-after-code
+key Return
+wait 2500
+shot c2
+key Return
+wait 2500
+shot c3
+key Down
+wait 500
+key Return
+wait 2500
+shot c4
+key Return
+label level
+hold Space
+frames 60
+hold Space Left
+frames 120
+hold Space Right
+frames 120
+hold Space Left_Ctrl Left_Alt
+frames 150
+hold Space Up
+frames 60
+hold Space Down Right
+frames 150
+hold
+frames 2
+shot c9-in-level
+frames 150
+shot c10-game-over
+halt

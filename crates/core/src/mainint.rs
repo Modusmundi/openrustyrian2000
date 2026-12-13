@@ -39,7 +39,7 @@ use crate::config::{
     je_init_processor_type, je_load_game, je_save_game, je_set_new_game_speed,
 };
 use crate::demo::{play_demo_keys, record_demo_keys};
-use crate::episodes::{EPISODE_AVAILABLE, FIRST_LEVEL, je_find_next_episode, je_init_episode};
+use crate::episodes::{FIRST_LEVEL, je_find_next_episode, je_init_episode};
 use crate::file::{data_file_open, file_close, file_get_error};
 use crate::font::{
     ALIGN_CENTER, ALIGN_LEFT, ALIGN_RIGHT, FONT_LARGE, FONT_NORMAL, FONT_SMALL,
@@ -93,7 +93,7 @@ use crate::sprite::{
 };
 use crate::varz::{
     CHARGE_GUN_WEAPONS, CURRENT_KEY_SPEED, HUD_SIDEKICK_Y, KEYBOARD_COMBOS, LINK_GUN_WEAPONS,
-    OPTION_SELECT, SA_NONE, SA_NORTSHIPZ, SA_SPECIAL_WEAPON, SA_SPECIAL_WEAPON_B, SA_WEAPON,
+    OPTION_SELECT, SA_LASTSHIP, SA_NONE, SA_SPECIAL_WEAPON, SA_SPECIAL_WEAPON_B, SA_WEAPON,
     SHADOW_Y_DIST, SHIP_COMBOS, SHIP_COMBOS_B, SPECIAL_ARCADE_WEAPON, Sprite2Ref,
     je_do_special_shot, je_draw_armor, je_draw_options, je_draw_shield, je_get_ship_info,
     je_player_damage, je_port_configs, je_setup_explosion, je_setup_explosion_large,
@@ -103,10 +103,6 @@ use crate::vga256d::{draw_segmented_gauge, fill_rectangle_wh, fill_rectangle_xy,
 use crate::video::{ScreenId, je_clr256, je_show_vga};
 use libm::{cosf, sinf};
 use std::f64::consts::{FRAC_PI_2, PI};
-
-const SDL_BUTTON_LMASK: u8 = 1 << 0;
-const SDL_BUTTON_MMASK: u8 = 1 << 1;
-const SDL_BUTTON_RMASK: u8 = 1 << 2;
 
 const SDL_BUTTON_LEFT: u8 = 1;
 const SDL_BUTTON_RIGHT: u8 = 3;
@@ -1166,7 +1162,6 @@ pub fn je_next_episode(g: &mut Game) -> Flow {
 
     if g.episodes.episode_num == g.episodes.initial_episode_num
         && !g.config.game_has_repeated
-        && usize::from(g.episodes.episode_num) != EPISODE_AVAILABLE
         && !g.network.is_network_game
         && !g.params.constant_play
     {
@@ -1256,6 +1251,7 @@ pub fn je_init_player_data(g: &mut Game) {
     g.config.super_arcade_mode = SA_NONE;
     g.config.super_tyrian = false;
     g.config.two_player_mode = false;
+    g.config.timed_battle_mode = false;
 
     g.config.secret_hint = ((mt_rand(g) % 3) + 1) as u8;
 
@@ -1283,10 +1279,16 @@ pub fn je_init_player_data(g: &mut Game) {
 
 #[doc(alias = "JE_sortHighScores")]
 pub fn je_sort_high_scores(g: &mut Game) {
-    g.varz.temp = 0;
-    for _x in 0..6 {
-        je_sort(g);
-        g.varz.temp = g.varz.temp.wrapping_add(3);
+    for table in g.config.t2k_high_scores.iter_mut() {
+        if table[1].score > table[0].score {
+            table.swap(0, 1);
+        }
+        if table[2].score > table[1].score {
+            table.swap(1, 2);
+        }
+        if table[1].score > table[0].score {
+            table.swap(0, 1);
+        }
     }
 }
 
@@ -1297,8 +1299,8 @@ pub fn je_high_score_screen(g: &mut Game) -> Flow {
     let mut restart = true;
 
     let mut episode_index = 0usize;
-    // Save file only has space for scores for 3 episodes.
-    let episode_count = 3usize;
+    // Five episodes, three timed battles
+    let episode_count = 8usize;
 
     let x_center = 320 / 2;
     let y_menu_header = 3;
@@ -1307,8 +1309,6 @@ pub fn je_high_score_screen(g: &mut Game) -> Flow {
     let x_right_control = 213;
     let w_control = 24;
     let y_controls = 179;
-
-    let rank_count = g.helptext.difficulty_name_b.len();
 
     loop {
         set_frame_count(g, 1);
@@ -1339,26 +1339,44 @@ pub fn je_high_score_screen(g: &mut Game) -> Flow {
         // Restore background and header.
         copy_screen(g, screen, s2);
 
-        let disabled = !g.episodes.episode_avail[episode_index];
+        let (header, board_one_player, board_two_player): (Vec<u8>, usize, Option<usize>) =
+            if episode_index < 5 {
+                // Regular episode boards
+                (
+                    snprintf(64, cstr(&g.menus.episode_name[episode_index + 1]).to_vec()),
+                    10 + episode_index * 2,
+                    Some(11 + episode_index * 2),
+                )
+            } else {
+                // Timed Battle boards
+                let mut text = cstr(&g.menus.timed_battle_name[0]).to_vec();
+                text.push(b' ');
+                text.extend_from_slice(cstr(&g.menus.timed_battle_name[episode_index - 4]));
+                (snprintf(64, text), episode_index - 5, None)
+            };
 
         // Draw episode header.
-        let name = g.menus.episode_name[episode_index + 1];
         draw_font_hv_shadow_aligned(
             g,
             screen,
             x_center,
             y_episode_header,
-            cstr(&name),
+            &header,
             FONT_NORMAL,
             ALIGN_CENTER,
             15,
-            -3 + if disabled { -4 } else { 0 },
+            -3,
             false,
             2,
         );
 
         // Draw 1-player and 2-player scores.
-        for (heading, y_heading, y0, first) in [(46, 55, 75, 0), (47, 120, 135, 3)] {
+        let boards = [
+            (46, 55, 75, Some(board_one_player)),
+            (47, 120, 135, board_two_player),
+        ];
+        for (heading, y_heading, y0, board) in boards {
+            let Some(board) = board else { continue };
             let text = misc(g, heading);
             draw_font_hv_shadow_aligned(
                 g,
@@ -1377,20 +1395,21 @@ pub fn je_high_score_screen(g: &mut Game) -> Flow {
             for i in 0..3u8 {
                 let y = y0 + 10 * i32::from(i);
 
-                let save_file = g.config.save_files[episode_index * 6 + first + usize::from(i)];
-                let rank = usize::from(save_file.high_score_diff).min(rank_count - 1);
+                let entry = &mut g.config.t2k_high_scores[board][usize::from(i)];
+                if entry.difficulty > 9 {
+                    entry.difficulty = 0;
+                }
+                let entry = *entry;
+                let rank = usize::from(entry.difficulty);
 
-                let buffer = snprintf(
-                    29,
-                    format!("~#{}:~  {}", i + 1, save_file.high_score1).into_bytes(),
-                );
+                let buffer = snprintf(64, format!("~#{}:~  {}", i + 1, entry.score).into_bytes());
                 je_text_shade(g, screen, 20, y, &buffer, 15, 0, FULL_SHADE);
                 je_text_shade(
                     g,
                     screen,
                     110,
                     y,
-                    cstr(&save_file.high_score_name),
+                    cstr(&entry.player_name),
                     15,
                     2,
                     FULL_SHADE,
@@ -2183,41 +2202,36 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
         je_sort_high_scores(g);
 
         let mut p = temp_p;
+        let mut table = 10 + (usize::from(g.episodes.initial_episode_num) - 1) * 2;
 
-        if g.config.two_player_mode {
+        if g.config.timed_battle_mode {
+            // timed battle score is just money
+            temp_score = g.player.player[0].cash as i32;
+            table = usize::from(g.config.time_battle_selection) - 1;
+        } else if g.config.two_player_mode {
             // ask for the highest scorer first
             if g.player.player[0].cash < g.player.player[1].cash {
                 p = if temp_p == 0 { 1 } else { 0 };
             }
 
             temp_score = g.player.player[p].cash as i32;
+            table += 1;
         } else {
             // single player highscore includes cost of upgrades
             temp_score = je_total_score(g, 0) as i32;
         }
 
-        let first_slot = (i32::from(g.episodes.initial_episode_num) - 1) * 6
-            + if g.config.two_player_mode { 3 } else { 0 };
-        let slot_limit = first_slot + 3;
-
-        let mut slot = first_slot;
-        while slot < slot_limit {
-            if temp_score > g.config.save_files[slot as usize].high_score1 {
-                break;
-            }
-            slot += 1;
-        }
+        let slot = g.config.t2k_high_scores[table]
+            .iter()
+            .position(|e| temp_score > e.score)
+            .unwrap_or(3);
 
         // did you get a high score?
-        if slot < slot_limit {
+        if slot < 3 {
             // shift down old scores
-            let mut i = slot_limit - 1;
-            while i > slot {
-                let (iu, prev) = (i as usize, i as usize - 1);
-                g.config.save_files[iu].high_score1 = g.config.save_files[prev].high_score1;
-                let name = g.config.save_files[prev].high_score_name;
-                strcpy(&mut g.config.save_files[iu].high_score_name, &name);
-                i -= 1;
+            let scores = &mut g.config.t2k_high_scores[table];
+            for i in (slot + 1..3).rev() {
+                scores[i] = scores[i - 1];
             }
 
             let screen = vga(g);
@@ -2225,8 +2239,12 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
             je_show_vga(g);
             g.palette.colors = g.palette.palettes[0];
 
-            play_song(g, 33)?;
+            if !g.config.timed_battle_mode {
+                // Doesn't play this music
+                play_song(g, 33)?;
+            }
 
+            // Not part of the above condition
             // Enter Thy name
 
             let mut flash: u8 = 8 * 16 + 10;
@@ -2237,6 +2255,11 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
 
             strcpy(&mut stemp, b"                             \0");
             g.varz.temp = 0;
+
+            // As astoundingly ugly as this makes the shade below look, this is in fact what Tyrian 2000 does.
+            if g.config.timed_battle_mode {
+                je_load_pic(g, screen, 13, false)?;
+            }
 
             je_bar_shade(g, screen, 65, 55, 255, 155);
 
@@ -2330,11 +2353,12 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
 
             g.platform.stop_text_input();
 
-            let slot = slot as usize;
-            if !cancel {
-                g.config.save_files[slot].high_score1 = temp_score;
-                strcpy(&mut g.config.save_files[slot].high_score_name, &stemp);
-                g.config.save_files[slot].high_score_diff = g.config.difficulty_level as u8;
+            // Timed Battle mode doesn't allow cancelling, so we ignore it
+            if !cancel || g.config.timed_battle_mode {
+                let entry = &mut g.config.t2k_high_scores[table][slot];
+                entry.score = temp_score;
+                strcpy(&mut entry.player_name, &stemp);
+                entry.difficulty = g.config.difficulty_level as u8;
             }
 
             fade_black(g, 15)?;
@@ -2344,18 +2368,21 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
             let title = misc(g, 50);
             let x = je_font_center(g, &title, FONT_SHAPES as u32);
             je_d_string(g, screen, x, 10, &title, FONT_SHAPES as u32);
-            let name = g.menus.episode_name[usize::from(g.episodes.episode_num)];
+            let name = if g.config.timed_battle_mode {
+                g.menus.timed_battle_name[usize::from(g.config.time_battle_selection)].to_vec()
+            } else {
+                g.menus.episode_name[usize::from(g.episodes.episode_num)].to_vec()
+            };
             let x = je_font_center(g, cstr(&name), SMALL_FONT_SHAPES as u32);
             je_d_string(g, screen, x, 35, cstr(&name), SMALL_FONT_SHAPES as u32);
 
-            let (first, limit) = (first_slot as usize, slot_limit as usize);
-            for i in first..limit {
+            for i in 0..3 {
                 if i != slot {
-                    let row = (i - first + 1) as i32;
-                    let buffer =
-                        format!("~#{}:~  {}", row, g.config.save_files[i].high_score1).into_bytes();
+                    let row = i as i32;
+                    let entry = g.config.t2k_high_scores[table][i];
+                    let buffer = format!("~#{}:~  {}", i + 1, entry.score).into_bytes();
                     je_text_shade(g, screen, 20, row * 12 + 65, &buffer, 15, 0, FULL_SHADE);
-                    let name = g.config.save_files[i].high_score_name;
+                    let name = entry.player_name;
                     je_text_shade(
                         g,
                         screen,
@@ -2374,9 +2401,13 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
             let colors = g.palette.colors;
             fade_palette(g, &colors, 15, 0, 255)?;
 
-            let row = (slot - first + 1) as i32;
-            let buffer =
-                format!("~#{}:~  {}", row, g.config.save_files[slot].high_score1).into_bytes();
+            let row = slot as i32;
+            let buffer = format!(
+                "~#{}:~  {}",
+                slot + 1,
+                g.config.t2k_high_scores[table][slot].score
+            )
+            .into_bytes();
 
             g.nortsong.frame_count_max = 6;
             g.fonthand.text_glow_font = TINY_FONT as u8;
@@ -2385,7 +2416,7 @@ pub fn je_high_score_check(g: &mut Game) -> Flow {
             g.fonthand.text_glow_brightness = 10;
             je_out_text_glow(g, seg, 20, row * 12 + 65, &buffer)?;
             g.fonthand.text_glow_brightness = 10;
-            let name = g.config.save_files[slot].high_score_name;
+            let name = g.config.t2k_high_scores[table][slot].player_name;
             je_out_text_glow(g, seg, 150, row * 12 + 65, cstr(&name))?;
             g.fonthand.text_glow_brightness = 10;
             let text = misc(g, 4);
@@ -2504,12 +2535,10 @@ pub fn je_sf_codes(g: &mut Game, player_num: u8, px: i16, py: i16, mouse_x: i16,
             let temp3: u8 = if g.config.super_tyrian { 21 } else { 3 };
             for temp2 in 0..usize::from(temp3) {
                 // Use SuperTyrian ShipCombos or not?
-                // C reads one row past `shipCombos` for ship 14, which no
-                // ship table entry has (D-UB-SFCODES-SHIP): no combo.
                 let temp5 = if g.config.super_tyrian {
                     SHIP_COMBOS_B[temp2]
                 } else {
-                    SHIP_COMBOS.get(ship as usize).map_or(0, |row| row[temp2])
+                    SHIP_COMBOS[ship as usize][temp2]
                 };
 
                 let code = &mut g.varz.sf_current_code[pi][temp2];
@@ -2544,35 +2573,8 @@ pub fn je_sf_codes(g: &mut Game, player_num: u8, px: i16, py: i16, mouse_x: i16,
     }
 }
 
-#[doc(alias = "JE_sort")]
-pub fn je_sort(g: &mut Game) {
-    let base = usize::from(g.varz.temp);
-    for a in 0..2 {
-        for b in a + 1..3 {
-            let (ia, ib) = (base + a, base + b);
-            let f = &mut g.config.save_files;
-            if f[ia].high_score1 < f[ib].high_score1 {
-                let mut temp_str = [0u8; 30];
-
-                let temp_li = f[ia].high_score1;
-                f[ia].high_score1 = f[ib].high_score1;
-                f[ib].high_score1 = temp_li;
-
-                strcpy(&mut temp_str, &f[ia].high_score_name);
-                let nb = f[ib].high_score_name;
-                strcpy(&mut f[ia].high_score_name, &nb);
-                strcpy(&mut f[ib].high_score_name, &temp_str);
-
-                let temp_byte = f[ia].high_score_diff;
-                f[ia].high_score_diff = f[ib].high_score_diff;
-                f[ib].high_score_diff = temp_byte;
-            }
-        }
-    }
-}
-
 /// Lines of `tyrian.cdt`.
-const CREDITS_LINES: usize = 131;
+const CREDITS_LINES: usize = 126;
 
 #[doc(alias = "JE_playCredits")]
 pub fn je_play_credits(g: &mut Game) -> Flow {
@@ -2887,6 +2889,15 @@ pub fn je_end_level_ani(g: &mut Game) -> Flow {
         je_out_text_glow(g, seg, 30, 50, &temp_str)?;
     }
 
+    if g.config.timed_battle_mode {
+        let x = ((i32::from(g.varz.level_timer_countdown) / 10) * 100) as u16;
+        let mut temp_str = misc_b(g, 6);
+        temp_str.extend_from_slice(format!(" {x}").as_bytes());
+        je_out_text_glow(g, seg, 40, 75, &temp_str)?;
+        let p0 = &mut g.player.player[0];
+        p0.cash = p0.cash.wrapping_add(u64::from(x));
+    }
+
     // C converts the rounded float to `JE_byte` through `int`.
     let temp: u8 = if g.varz.total_enemy == 0 {
         0
@@ -2902,7 +2913,43 @@ pub fn je_end_level_ani(g: &mut Game) -> Flow {
         g.config.editor_level = g.config.editor_level.wrapping_add(u16::from(temp / 5));
     }
 
-    if !g.config.one_player_action && !g.config.two_player_mode {
+    if g.config.timed_battle_mode {
+        let mut temp: u8 = 1;
+        while temp <= g.player.player[0].lives() {
+            je_play_sample_num(g, S_ITEM);
+            let x = 20u16.wrapping_add(15u16.wrapping_mul(u16::from(temp)));
+            let y = 115u16;
+
+            for i in (-15i8..=10).chain((0..=10).rev()) {
+                let max = g.nortsong.frame_count_max;
+                set_frame_count(g, max);
+
+                blit_sprite_hv(
+                    g,
+                    seg,
+                    i32::from(x),
+                    i32::from(y),
+                    OPTION_SHAPES as u32,
+                    46,
+                    0x9,
+                    i,
+                );
+
+                je_show_vga(g);
+
+                if wait_until_get_input_or_elapsed(g)? {
+                    g.nortsong.frame_count_max = 0;
+                }
+            }
+            temp = temp.wrapping_add(1);
+        }
+        let x = u16::from(g.player.player[0].lives()).wrapping_mul(1000);
+        let mut temp_str = misc_b(g, 7);
+        temp_str.extend_from_slice(format!(" {x}").as_bytes());
+        je_out_text_glow(g, seg, 120, 120, &temp_str)?;
+        let p0 = &mut g.player.player[0];
+        p0.cash = p0.cash.wrapping_add(u64::from(x));
+    } else if !g.config.one_player_action && !g.config.two_player_mode {
         let text = misc(g, 4 - 1);
         je_out_text_glow(g, seg, 30, 120, &text)?; // Cubes
 
@@ -3118,8 +3165,9 @@ pub fn je_operation(g: &mut Game, slot: u8) -> Flow {
                     && mouse_input.y < 149
                 {
                     quit = true;
-                    je_save_game(g, slot, cstr(&stemp));
-                    je_play_sample_num(g, S_SELECT);
+                    if crate::game_menu::je_save_request(g, slot, cstr(&stemp))? {
+                        je_save_game(g, slot, cstr(&stemp));
+                    }
                 } else if mouse_input.x > 151
                     && mouse_input.x < 237
                     && mouse_input.y > 123
@@ -3143,8 +3191,9 @@ pub fn je_operation(g: &mut Game, slot: u8) -> Flow {
                     }
                     SDL_SCANCODE_RETURN => {
                         quit = true;
-                        je_save_game(g, slot, cstr(&stemp));
-                        je_play_sample_num(g, S_SELECT);
+                        if crate::game_menu::je_save_request(g, slot, cstr(&stemp))? {
+                            je_save_game(g, slot, cstr(&stemp));
+                        }
                     }
                     _ => {}
                 }
@@ -3173,14 +3222,19 @@ pub fn je_in_game_displays(g: &mut Game) {
     };
     for i in 0..players {
         let tempstr = g.player.player[i].cash.to_string().into_bytes();
+        let (colorbank, brightness) = if g.config.smoothies[6 - 1] {
+            (8, 8)
+        } else {
+            (2, 4)
+        };
         je_text_shade(
             g,
             screen,
             30 + 200 * i as i32,
             175,
             &tempstr,
-            2,
-            4,
+            colorbank,
+            brightness,
             FULL_SHADE,
         );
     }
@@ -3625,7 +3679,7 @@ pub fn je_player_movement(
 
     if player_num == 2 || !g.config.two_player_mode {
         let id = g.player.player[p].items.weapon[REAR_WEAPON].id;
-        g.varz.temp_w = u16::from(at(&g.episodes.weapon_port, usize::from(id)).opnum);
+        g.varz.temp_w = u16::from(at(&g.episodes.weapon_port[..], usize::from(id)).opnum);
 
         if g.player.player[p].weapon_mode > u32::from(g.varz.temp_w) {
             g.player.player[p].weapon_mode = 1;
@@ -3841,16 +3895,11 @@ pub fn je_player_movement(
 
                 // mouse input
                 if (input_device == 0 || input_device == 2) && g.mouse.has_mouse {
-                    let down = g.keyboard.mouse_buttons_down;
-                    let third = if g.mouse.mouse_has_three_buttons {
-                        SDL_BUTTON_MMASK
-                    } else {
-                        SDL_BUTTON_RMASK
-                    };
+                    let pressed = g.keyboard.mouse_pressed;
                     let button = &mut g.mainint.button;
-                    button[0] |= (down & SDL_BUTTON_LMASK) != 0;
-                    button[1] |= (down & SDL_BUTTON_RMASK) != 0;
-                    button[2] |= (down & third) != 0;
+                    for (b, m) in button.iter_mut().zip(pressed) {
+                        *b |= m;
+                    }
 
                     let mut mouse_xr = 0i32;
                     let mut mouse_yr = 0i32;
@@ -4461,7 +4510,7 @@ fn player_shots(g: &mut Game, p: usize, player_num: u8, ship_gr: u16) {
             g.config.shot_multi_pos[SHOT_REAR] = 0;
 
             let sam = g.config.super_arcade_mode;
-            if sam != SA_NONE && sam <= SA_NORTSHIPZ {
+            if sam != SA_NONE && sam <= SA_LASTSHIP {
                 g.config.shot_multi_pos[SHOT_SPECIAL] = 0;
                 g.config.shot_multi_pos[SHOT_SPECIAL2] = 0;
                 let i = usize::from(sam - 1);
@@ -4521,7 +4570,7 @@ fn player_shots(g: &mut Game, p: usize, player_num: u8, ship_gr: u16) {
                         0
                     };
 
-                    let port = at(&g.episodes.weapon_port, item as usize);
+                    let port = at(&g.episodes.weapon_port[..], item as usize);
                     let wp = at(&at(&port.op, item_mode as usize), item_power as usize);
                     g.varz.b = player_shot_create(
                         g,
@@ -4780,8 +4829,9 @@ fn player_shots(g: &mut Game, p: usize, player_num: u8, ship_gr: u16) {
                     fill_rectangle_xy(g, seg, 284, gauge_y, 312, gauge_y + 2, 0);
                     draw_segmented_gauge(g, seg, 284, gauge_y, 112, 2, 2, segment_value, ammo);
                 }
-            } else if g.mainint.button[0] || g.mainint.button[1 + i] {
+            } else if (g.mainint.button[0] && option.pwr == 0) || g.mainint.button[1 + i] {
                 // has infinite ammo
+                // Tyrian 2000: weapons with charge stages do not auto-fire
                 fire(g);
                 discharge(g);
             }
@@ -5101,7 +5151,7 @@ pub fn je_player_collide(g: &mut Game, p: usize, player_num: u8) -> Flow {
                 let pl = &mut g.player.player[p];
                 pl.cash = pl.cash.wrapping_add(250);
                 let id = (evalue - 31000) as u8;
-                let name = at(&g.episodes.weapon_port, usize::from(id)).name;
+                let name = at(&g.episodes.weapon_port[..], usize::from(id)).name;
                 if player_num == 2 {
                     let text = if g.network.is_network_game {
                         net_pickup_text(g, 2, &name)
@@ -5129,7 +5179,7 @@ pub fn je_player_collide(g: &mut Game, p: usize, player_num: u8) -> Flow {
                 }
             } else if evalue > 30000 {
                 let id = (evalue - 30000) as u8;
-                let name = at(&g.episodes.weapon_port, usize::from(id)).name;
+                let name = at(&g.episodes.weapon_port[..], usize::from(id)).name;
                 if player_num == 1 && g.config.two_player_mode {
                     let text = if g.network.is_network_game {
                         net_pickup_text(g, 1, &name)

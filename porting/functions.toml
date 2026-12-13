@@ -248,20 +248,20 @@ notes = ""
 
 [[fn]]
 c = "config.c::loadOpenTyrianConfig"
-c_sha = "a70b46effbe3"
+c_sha = "5d94137aab74"
 rust = "rustyrian_core::config::load_open_tyrian_config"
 status = "verified"
-verify = ["diff:config::load_open_tyrian_config_matches", "diff:config::load_configuration_matches"]
-waived_lines = [{ line = 270, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }, { line = 275, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }]
+verify = ["diff:config::load_open_tyrian_config_matches", "diff:config::load_configuration_matches", "diff:config::load_open_tyrian_config_applies_options"]
+waived_lines = [{ line = 236, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }, { line = 241, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }]
 notes = "key names reach SDL_GetScancodeFromName through from_utf8_lossy (the Platform method takes &str); SDL's names are ASCII, so non-UTF-8 names match nothing either way"
 
 [[fn]]
 c = "config.c::saveOpenTyrianConfig"
-c_sha = "23ea1a316955"
+c_sha = "dc40abd2734d"
 rust = "rustyrian_core::config::save_open_tyrian_config"
 status = "verified"
 verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
-waived_lines = [{ line = 317, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 327, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }]
+waived_lines = [{ line = 303, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 313, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 326, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }]
 notes = ""
 
 [[fn]]
@@ -290,7 +290,7 @@ notes = ""
 
 [[fn]]
 c = "config.c::JE_loadGame"
-c_sha = "0b1f5dd71fc1"
+c_sha = "e46ae7498268"
 rust = "rustyrian_core::config::je_load_game"
 status = "verified"
 verify = ["diff:config::je_save_game_and_je_load_game_match"]
@@ -314,7 +314,7 @@ notes = ""
 
 [[fn]]
 c = "config.c::loadConfiguration"
-c_sha = "5dc24cedaefc"
+c_sha = "561abac42b00"
 rust = "rustyrian_core::config::load_configuration"
 status = "verified"
 verify = ["diff:config::load_configuration_matches"]
@@ -322,26 +322,26 @@ notes = "upstream's data[28] is uninitialized; the port zero-fills it like the o
 
 [[fn]]
 c = "config.c::saveConfiguration"
-c_sha = "54325d0ae63e"
+c_sha = "a5f344488a85"
 rust = "rustyrian_core::config::save_configuration"
 status = "verified"
-verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
+verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match", "diff:config::saves_are_skipped_until_loaded"]
 notes = ""
 
 [[fn]]
 c = "config.c::loadSaves"
-c_sha = "ea7b687f0d52"
+c_sha = "58eab36bfd3f"
 rust = "rustyrian_core::config::load_saves"
 status = "verified"
-verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::load_saves_damaged_files_match", "diff:config::load_saves_missing_file_matches", "diff:config::load_saves_each_checksum_failure_matches"]
-notes = ""
+verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::load_saves_damaged_files_match", "diff:config::load_saves_missing_file_matches", "diff:config::load_saves_each_checksum_failure_matches", "diff:config::load_saves_rejects_out_of_range_t2k_name_lengths"]
+notes = "T2K name lengths past playerName[30] reject the save (D-UB-T2K-SCORE-NAME)"
 
 [[fn]]
 c = "config.c::saveSaves"
-c_sha = "d50a4fcbd363"
+c_sha = "329a1cde15f2"
 rust = "rustyrian_core::config::save_saves"
 status = "verified"
-verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
+verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match", "diff:config::saves_are_skipped_until_loaded"]
 notes = ""
 
 [[fn]]
@@ -823,7 +823,7 @@ c = "demo.c::beginPlayDemo"
 c_sha = "31f20f6e31c2"
 rust = "rustyrian_core::demo::begin_play_demo"
 status = "verified"
-verify = ["diff:demo::shipped_demos_play_identically", "diff:demo::damaged_demos_match", "diff:demo::record_then_replay_round_trips"]
+verify = ["diff:demo::shipped_demos_play_identically", "diff:demo::damaged_demos_match", "diff:demo::missing_demo_file_matches", "diff:demo::record_then_replay_round_trips"]
 notes = ""
 
 [[fn]]
@@ -903,7 +903,7 @@ notes = ""
 
 [[fn]]
 c = "destruct.c::JE_introScreen"
-c_sha = "cc0a55aabacc"
+c_sha = "4aee224357e6"
 rust = "rustyrian_core::destruct::je_intro_screen"
 status = "verified"
 verify = ["diff:destruct::screens_match_c", "diff:destruct::destruct_game_matches_c"]
@@ -1362,7 +1362,7 @@ notes = ""
 
 [[fn]]
 c = "episodes.c::JE_loadItemDat"
-c_sha = "71012a02aa72"
+c_sha = "f9e2d17222b0"
 rust = "rustyrian_core::episodes::je_load_item_dat"
 status = "verified"
 verify = ["diff:episodes::je_init_episode_loads_every_episode", "diff:episodes::je_load_item_dat_truncated_files_match", "diff:episodes::je_load_item_dat_episode4_missing_level_file_matches", "diff:episodes::je_load_item_dat_rejects_level_file_without_levels"]
@@ -1370,7 +1370,7 @@ notes = "R10 guard: an episode-4 level file without levels halts (UF-5, D-UB-EPI
 
 [[fn]]
 c = "episodes.c::JE_initEpisode"
-c_sha = "4e64bd69e18d"
+c_sha = "7c927b7ab731"
 rust = "rustyrian_core::episodes::je_init_episode"
 status = "verified"
 verify = ["diff:episodes::je_init_episode_loads_every_episode", "diff:episodes::je_init_episode_missing_files_match"]
@@ -1413,8 +1413,8 @@ c = "file.c::findDataFiles"
 c_sha = "6183855d5b54"
 rust = "rustyrian_core::file::find_data_files"
 status = "verified"
-verify = ["diff:file::find_data_files_custom_dir", "diff:file::find_data_files_base_path", "diff:file::find_data_files_not_found"]
-notes = "TYRIAN_DIR is a build-time option_env (unset by default; the oracle uses /nonexistent, which never matches)"
+verify = ["diff:file::find_data_files_custom_dir", "diff:file::find_data_files_base_path", "diff:file::find_data_files_not_found", "diff:file::find_data_files_user_data_dir"]
+notes = "TYRIAN_DIR is a build-time option_env (unset by default; the oracle uses /nonexistent, which never matches). D-PRODUCT-3: after every upstream candidate (the cwd included) failed, <user directory>/data is tried (Rust-only test diff:file::find_data_files_user_data_dir)"
 
 [[fn]]
 c = "file.c::dataFileExists"
@@ -1442,11 +1442,11 @@ notes = ""
 
 [[fn]]
 c = "file.c::determineUserDirPath"
-c_sha = "6789e9459b49"
+c_sha = "41932b3e4b4f"
 rust = "rustyrian_core::file::determine_user_dir_path"
 status = "verified"
 verify = ["diff:file::determine_user_dir_path"]
-notes = "D-PRODUCT-1: openrustyrian2000 instead of opentyrian/OpenTyrian; the TARGET_WIN32 branch is not compiled on the oracle hosts"
+notes = "D-PRODUCT-1: openrustyrian2000 instead of opentyrian2000/OpenTyrian2000; the TARGET_WIN32 branch is not compiled on the oracle hosts"
 
 [[fn]]
 c = "file.c::userFileOpen"
@@ -1878,19 +1878,19 @@ notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_itemScreen"
-c_sha = "430d104f1ebc"
+c_sha = "e691e50e4b58"
 rust = "rustyrian_core::game_menu::je_item_screen"
 status = "verified"
-verify = ["diff:game_menu::je_item_screen_next_level_matches", "diff:game_menu::je_item_screen_shop_matches", "diff:game_menu::je_item_screen_options_matches", "diff:game_menu::je_item_screen_data_cubes_matches", "diff:game_menu::je_item_screen_quit_and_help_match", "diff:game_menu::je_item_screen_arcade_modes_match", "diff:game_menu::je_item_screen_mouse_matches", "diff:game_menu::je_item_screen_poor_shop_matches", "diff:game_menu::je_item_screen_two_player_details_match", "diff:game_menu::je_item_screen_joystick_menu_matches", "diff:game_menu::je_item_screen_volumes_match", "diff:game_menu::je_item_screen_cube_details_match", "diff:game_menu::je_item_screen_help_in_menus_matches", "diff:game_menu::je_item_screen_mouse_menus_match", "diff:game_menu::je_item_screen_network_game_matches"]
-waived_lines = [{ line = 907, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 908, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 909, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 910, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 939, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 940, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 941, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 942, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 916, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }, { line = 917, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }, { line = 918, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }]
+verify = ["diff:game_menu::je_item_screen_next_level_matches", "diff:game_menu::je_item_screen_shop_matches", "diff:game_menu::je_item_screen_options_matches", "diff:game_menu::je_item_screen_data_cubes_matches", "diff:game_menu::je_item_screen_quit_and_help_match", "diff:game_menu::je_item_screen_arcade_modes_match", "diff:game_menu::je_item_screen_mouse_matches", "diff:game_menu::je_item_screen_poor_shop_matches", "diff:game_menu::je_item_screen_two_player_details_match", "diff:game_menu::je_item_screen_joystick_menu_matches", "diff:game_menu::je_item_screen_volumes_match", "diff:game_menu::je_item_screen_cube_details_match", "diff:game_menu::je_item_screen_help_in_menus_matches", "diff:game_menu::je_item_screen_mouse_menus_match", "diff:game_menu::je_item_screen_network_game_matches", "diff:game_menu::je_item_screen_t2k_shop_matches", "diff:game_menu::je_item_screen_mouse_config_matches", "diff:game_menu::je_item_screen_save_confirmation_matches"]
+waived_lines = [{ line = 926, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 927, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 928, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 929, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 958, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 959, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 960, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 961, reason = "unreachable: newPal is applied and zeroed in the drawing part of each pass, and nothing in the animation loop sets it" }, { line = 935, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }, { line = 936, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }, { line = 937, reason = "unreachable: paletteChanged is set only by the data cube face (menus 7/8), never in the weapon simulator's menu 4" }]
 notes = ""
 
 [[fn]]
 c = "game_menu.c::draw_ship_illustration"
-c_sha = "10dce864108e"
+c_sha = "506231bcfc89"
 rust = "rustyrian_core::game_menu::draw_ship_illustration"
 status = "verified"
-verify = ["diff:game_menu::draw_ship_illustration_matches"]
+verify = ["diff:game_menu::draw_ship_illustration_matches", "diff:game_menu::je_item_screen_t2k_shop_matches"]
 notes = ""
 
 [[fn]]
@@ -1911,10 +1911,10 @@ notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_drawItem"
-c_sha = "65d7d6aa4621"
+c_sha = "a12f3c24ef1f"
 rust = "rustyrian_core::game_menu::je_draw_item"
 status = "verified"
-verify = ["diff:game_menu::je_draw_item_matches", "diff:game_menu::draw_ship_illustration_matches", "diff:game_menu::je_weapon_sim_update_matches"]
+verify = ["diff:game_menu::je_draw_item_matches", "diff:game_menu::draw_ship_illustration_matches", "diff:game_menu::je_weapon_sim_update_matches", "diff:game_menu::je_item_screen_t2k_shop_matches"]
 notes = ""
 
 [[fn]]
@@ -1927,10 +1927,10 @@ notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_drawMenuChoices"
-c_sha = "8bde110d80ed"
+c_sha = "3db118af2619"
 rust = "rustyrian_core::game_menu::je_draw_menu_choices"
 status = "verified"
-verify = ["diff:game_menu::je_draw_menu_choices_matches", "diff:game_menu::je_draw_menu_choices_every_menu_matches"]
+verify = ["diff:game_menu::je_draw_menu_choices_matches", "diff:game_menu::je_draw_menu_choices_every_menu_matches", "diff:game_menu::je_item_screen_mouse_config_matches"]
 notes = ""
 
 [[fn]]
@@ -2015,10 +2015,10 @@ notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_drawMainMenuHelpText"
-c_sha = "1fd42ef5b9b0"
+c_sha = "28bb90851b03"
 rust = "rustyrian_core::game_menu::je_draw_main_menu_help_text"
 status = "verified"
-verify = ["diff:game_menu::je_draw_main_menu_help_text_matches", "diff:game_menu::je_draw_main_menu_help_text_every_branch_matches"]
+verify = ["diff:game_menu::je_draw_main_menu_help_text_matches", "diff:game_menu::je_draw_main_menu_help_text_every_branch_matches", "diff:game_menu::je_item_screen_mouse_config_matches"]
 notes = ""
 
 [[fn]]
@@ -2055,35 +2055,35 @@ notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_menuFunction"
-c_sha = "af1c3eb6dc9d"
+c_sha = "b1f120185fe7"
 rust = "rustyrian_core::game_menu::je_menu_function"
 status = "verified"
-verify = ["diff:game_menu::je_menu_function_matches_every_action", "diff:game_menu::je_item_screen_next_level_matches", "diff:game_menu::je_item_screen_shop_matches", "diff:game_menu::je_item_screen_options_matches", "diff:game_menu::je_item_screen_data_cubes_matches", "diff:game_menu::je_item_screen_quit_and_help_match", "diff:game_menu::je_item_screen_arcade_modes_match", "diff:game_menu::je_item_screen_mouse_matches"]
+verify = ["diff:game_menu::je_menu_function_matches_every_action", "diff:game_menu::je_item_screen_next_level_matches", "diff:game_menu::je_item_screen_shop_matches", "diff:game_menu::je_item_screen_options_matches", "diff:game_menu::je_item_screen_data_cubes_matches", "diff:game_menu::je_item_screen_quit_and_help_match", "diff:game_menu::je_item_screen_arcade_modes_match", "diff:game_menu::je_item_screen_mouse_matches", "diff:game_menu::je_item_screen_mouse_config_matches"]
 notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_drawShipSpecs"
-c_sha = "067202b13325"
+c_sha = "9645f66ee01f"
 rust = "rustyrian_core::game_menu::je_draw_ship_specs"
 status = "verified"
 verify = ["diff:game_menu::je_draw_ship_specs_matches", "diff:game_menu::je_do_ship_specs_matches"]
-waived_lines = [{ line = 3016, reason = "ship > 90: upstream reads ships[ship] outside the table first (D-UB-GAMEMENU-1); Rust-only test diff:game_menu::je_draw_ship_specs_without_description" }, { line = 3017, reason = "as line 3016" }, { line = 3024, reason = "ship 0: upstream reads shipInfo[-1] first (D-UB-GAMEMENU-1); Rust-only test diff:game_menu::je_draw_ship_specs_without_description" }, { line = 3043, reason = "assert(0): every ship of the freeware data has bigshipgraphic 28, 32 or 33" }]
+waived_lines = [{ line = 3160, reason = "ship > 90: upstream reads ships[ship] outside the table first (D-UB-GAMEMENU-1); Rust-only test diff:game_menu::je_draw_ship_specs_without_description" }, { line = 3161, reason = "as line 3160" }, { line = 3168, reason = "ship 0: upstream reads shipInfo[-1] first (D-UB-GAMEMENU-1); Rust-only test diff:game_menu::je_draw_ship_specs_without_description" }, { line = 3195, reason = "assert(0): every ship of the freeware data has bigshipgraphic 28, 32 or 33" }]
 notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_weaponSimUpdate"
-c_sha = "a658e66e5b3b"
+c_sha = "ce6c765260f2"
 rust = "rustyrian_core::game_menu::je_weapon_sim_update"
 status = "verified"
-verify = ["diff:game_menu::je_weapon_sim_update_matches"]
+verify = ["diff:game_menu::je_weapon_sim_update_matches", "diff:game_menu::je_weapon_sim_update_rear_mode_hint_matches", "diff:game_menu::je_item_screen_t2k_shop_matches"]
 notes = ""
 
 [[fn]]
 c = "game_menu.c::JE_weaponViewFrame"
-c_sha = "e591f17c717c"
+c_sha = "cd0932c63eed"
 rust = "rustyrian_core::game_menu::je_weapon_view_frame"
 status = "verified"
-verify = ["diff:game_menu::je_init_weapon_view_and_weapon_view_frame_match"]
+verify = ["diff:game_menu::je_init_weapon_view_and_weapon_view_frame_match", "diff:game_menu::je_item_screen_t2k_shop_matches"]
 notes = ""
 
 [[fn]]
@@ -2120,7 +2120,7 @@ notes = ""
 
 [[fn]]
 c = "helptext.c::JE_loadHelpText"
-c_sha = "badd68909b01"
+c_sha = "b50356cdf7ce"
 rust = "rustyrian_core::helptext::je_load_help_text"
 status = "verified"
 verify = ["diff:helptext::je_load_help_text_matches_on_real_data", "diff:helptext::je_load_help_text_missing_file_matches", "diff:helptext::je_load_help_text_truncated_file_matches"]
@@ -2354,11 +2354,11 @@ notes = ""
 
 [[fn]]
 c = "keyboard.c::handleSdlEvents"
-c_sha = "211b22b6bd1f"
+c_sha = "ba452ec4c3c9"
 rust = "rustyrian_core::keyboard::handle_sdl_events"
 status = "verified"
 verify = ["diff:keyboard::handle_sdl_events_matches_c", "diff:keyboard::out_of_range_scancodes_are_ignored"]
-waived_lines = [{ line = 262, reason = "unreachable: SDL's 32-byte text field is NUL at index 31, so a 2-byte lead never sits at the last index" }]
+waived_lines = [{ line = 264, reason = "unreachable: SDL's 32-byte text field is NUL at index 31, so a 2-byte lead never sits at the last index" }]
 notes = ""
 
 [[fn]]
@@ -2660,7 +2660,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_nextEpisode"
-c_sha = "9c8fdf652c38"
+c_sha = "7015e6f08695"
 rust = "rustyrian_core::mainint::je_next_episode"
 status = "verified"
 verify = ["diff:mainint::next_episode_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::next_episode_super_carrot_matches_c"]
@@ -2668,7 +2668,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_initPlayerData"
-c_sha = "0c716143a0e2"
+c_sha = "9ac7202c0ac6"
 rust = "rustyrian_core::mainint::je_init_player_data"
 status = "verified"
 verify = ["diff:mainint::init_player_data_matches_c"]
@@ -2676,7 +2676,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_sortHighScores"
-c_sha = "8973fd648755"
+c_sha = "284782e3bc71"
 rust = "rustyrian_core::mainint::je_sort_high_scores"
 status = "verified"
 verify = ["diff:mainint::sort_high_scores_match_c"]
@@ -2684,7 +2684,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_highScoreScreen"
-c_sha = "e2778a7474f6"
+c_sha = "1c3f870fe9c8"
 rust = "rustyrian_core::mainint::je_high_score_screen"
 status = "verified"
 verify = ["diff:mainint::high_score_screen_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
@@ -2740,10 +2740,10 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_highScoreCheck"
-c_sha = "318746664938"
+c_sha = "efa6e8fe5624"
 rust = "rustyrian_core::mainint::je_high_score_check"
 status = "verified"
-verify = ["diff:mainint::high_score_check_matches_c", "diff:mainint::high_score_check_long_name_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
+verify = ["diff:mainint::high_score_check_matches_c", "diff:mainint::high_score_check_timed_battle_matches_c", "diff:mainint::high_score_check_long_name_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
 notes = ""
 
 [[fn]]
@@ -2759,20 +2759,20 @@ c = "mainint.c::JE_SFCodes"
 c_sha = "37be49aee8cd"
 rust = "rustyrian_core::mainint::je_sf_codes"
 status = "verified"
-verify = ["diff:mainint::sf_codes_match_c", "diff:mainint::sf_codes_ship_without_combo_row_cancels_combos"]
+verify = ["diff:mainint::sf_codes_match_c"]
 notes = ""
 
 [[fn]]
 c = "mainint.c::JE_sort"
 c_sha = "523e853c6d14"
 rust = "rustyrian_core::mainint::je_sort"
-status = "verified"
-verify = ["diff:mainint::sort_high_scores_match_c"]
-notes = ""
+status = "gone"
+verify = []
+notes = "Removed by Tyrian 2000 (JE_sortHighScores sorts t2kHighScores inline); Rust port deleted."
 
 [[fn]]
 c = "mainint.c::JE_playCredits"
-c_sha = "38783e0b0976"
+c_sha = "ae3a6edb039e"
 rust = "rustyrian_core::mainint::je_play_credits"
 status = "verified"
 verify = ["diff:mainint::play_credits_matches_c", "diff:mainint::play_credits_for_a_minute_matches_c", "diff:mainint::play_credits_missing_file_halts_like_c", "diff:mainint::play_credits_truncated_file_halts_like_c", "diff:mainint::play_credits_to_the_end_matches_c"]
@@ -2780,7 +2780,7 @@ notes = "lines 2499, 2502, 2506-2508 (fade_song, closing-song restart) are reach
 
 [[fn]]
 c = "mainint.c::JE_endLevelAni"
-c_sha = "a113114fa00f"
+c_sha = "a9add9ff7273"
 rust = "rustyrian_core::mainint::je_end_level_ani"
 status = "verified"
 verify = ["diff:mainint::end_level_ani_matches_c"]
@@ -2812,7 +2812,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_operation"
-c_sha = "be8cd06b1424"
+c_sha = "9581c2558b57"
 rust = "rustyrian_core::mainint::je_operation"
 status = "verified"
 verify = ["diff:mainint::operation_load_matches_c", "diff:mainint::operation_save_matches_c", "diff:mainint::operation_on_last_slot_does_nothing", "diff:mainint::load_screen_keyboard_matches_c"]
@@ -2820,7 +2820,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_inGameDisplays"
-c_sha = "d24204845622"
+c_sha = "83e8f4f3078e"
 rust = "rustyrian_core::mainint::je_in_game_displays"
 status = "verified"
 verify = ["diff:mainint::hud_drawing_matches_c", "diff:mainint::in_game_displays_special_graphic_zero_draws_nothing"]
@@ -2844,11 +2844,11 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_playerMovement"
-c_sha = "109a2c331abc"
+c_sha = "b99d0e4d0724"
 rust = "rustyrian_core::mainint::je_player_movement"
 status = "verified"
 verify = ["diff:mainint::player_movement_matches_c", "diff:mainint::player_movement_edge_cases_match_c", "diff:mainint::player_movement_joystick_matches_c", "diff:mainint::player_movement_netplay_matches_c", "diff:mainint::player_movement_net_session_matches_c", "diff:mainint::player_movement_records_demo_matches_c", "diff:mainint::player_movement_demo_end_matches_c", "diff:mainint::link_gun_above_the_screen_matches_c", "diff:mainint::player_functions_follow_demo_500_match_c", "diff:mainint::player_functions_follow_demo_2000_match_c", "diff:mainint::movement_and_collision_guards_hold"]
-waived_lines = [{ line = 3435, reason = "unreachable: inside `if (!endLevel)` with no assignment of endLevel in between, `if (endLevel)` is never true" }, { line = 3436, reason = "unreachable: closing brace of the dead `if (endLevel)` body (line 3435)" }, { line = 4160, reason = "unreachable: playerNum_ is 1 or 2 (JE_mainGamePlayerFunctions is the only caller)" }]
+waived_lines = [{ line = 3506, reason = "unreachable: inside `if (!endLevel)` with no assignment of endLevel in between, `if (endLevel)` is never true" }, { line = 3507, reason = "unreachable: closing brace of the dead `if (endLevel)` body (line 3435)" }, { line = 4232, reason = "unreachable: playerNum_ is 1 or 2 (JE_mainGamePlayerFunctions is the only caller)" }]
 notes = ""
 
 [[fn]]
@@ -2869,7 +2869,7 @@ notes = ""
 
 [[fn]]
 c = "mainint.c::JE_playerCollide"
-c_sha = "aa7852698c7f"
+c_sha = "f29a44490e0e"
 rust = "rustyrian_core::mainint::je_player_collide"
 status = "verified"
 verify = ["diff:mainint::player_collide_matches_c", "diff:mainint::player_collide_edge_cases_match_c", "diff:mainint::player_functions_follow_demo_500_match_c", "diff:mainint::player_functions_follow_demo_2000_match_c", "diff:mainint::movement_and_collision_guards_hold"]
@@ -3229,11 +3229,11 @@ notes = ""
 
 [[fn]]
 c = "menus.c::gameplaySelect"
-c_sha = "45b993391926"
+c_sha = "fb915fa381d6"
 rust = "rustyrian_core::menus::gameplay_select"
 status = "verified"
 verify = ["diff:menus::gameplay_select_matches", "diff:menus::menus_clicks_and_keys_match"]
-waived_lines = [{ line = 216, reason = "unreachable: selectedIndex is always one of the four menu items handled above" }]
+waived_lines = [{ line = 220, reason = "unreachable: selectedIndex is always one of the five menu items handled above" }]
 notes = ""
 
 [[fn]]
@@ -3671,12 +3671,12 @@ notes = ""
 
 [[fn]]
 c = "opentyr.c::main"
-c_sha = "cfb081131cf0"
+c_sha = "1cdd4c89bdd3"
 rust = "rustyrian_core::opentyr::main"
 status = "verified"
-verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches"]
-waived_lines = [{ line = 918, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
-notes = ""
+verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches", "diff:opentyr::main_missing_data_names_the_download_and_user_data_dir"]
+waived_lines = [{ line = 917, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
+notes = "D-PRODUCT-3: without --data, the data-not-found fatal message is followed by a second one naming the download URL and <user directory>/data (Rust-only test)"
 
 [[fn]]
 c = "opl.c::operator_advance"
@@ -3969,11 +3969,11 @@ notes = ""
 
 [[fn]]
 c = "params.c::JE_paramCheck"
-c_sha = "644761dd06ec"
+c_sha = "4e5abb0bbeac"
 rust = "rustyrian_core::params::je_param_check"
 status = "verified"
 verify = ["diff:params::je_param_check_matches", "diff:params::je_param_check_paths_match"]
-waived_lines = [{ line = 219, reason = "default: assert(false); option values come only from the table" }, { line = 262, reason = "default: assert(false); j indexes the 8 legacy names" }]
+waived_lines = [{ line = 220, reason = "default: assert(false); option values come only from the table" }, { line = 267, reason = "default: assert(false); j indexes the 8 legacy names" }]
 notes = ""
 
 [[fn]]
@@ -4045,12 +4045,12 @@ c = "shots.c::player_shot_set_direction"
 c_sha = "11d4a325dc63"
 rust = "rustyrian_core::shots::player_shot_set_direction"
 status = "verified"
-verify = ["diff:shots::player_shot_set_direction_matches"]
+verify = ["diff:shots::player_shot_set_direction_matches", "diff:shots::player_shot_set_direction_every_sprite_weapon_matches"]
 notes = ""
 
 [[fn]]
 c = "shots.c::player_shot_move_and_draw"
-c_sha = "de1d09ee601d"
+c_sha = "f657fc8410ec"
 rust = "rustyrian_core::shots::player_shot_move_and_draw"
 status = "verified"
 verify = ["diff:shots::player_shot_move_and_draw_matches", "diff:shots::player_shot_move_and_draw_special_past_table_has_no_radius"]
@@ -4058,10 +4058,10 @@ notes = "R10 guard (D-UB-SHOTS-2): a special frame past the 151-entry OPTION_SHA
 
 [[fn]]
 c = "shots.c::player_shot_create"
-c_sha = "ea7914075221"
+c_sha = "cc976b41edce"
 rust = "rustyrian_core::shots::player_shot_create"
 status = "verified"
-verify = ["diff:shots::player_shot_create_matches"]
+verify = ["diff:shots::player_shot_create_matches", "diff:shots::player_shot_create_matches_on_tyrian_2000_weapons"]
 notes = "multi positions past 8 reproduce C's adjacent-field reads (D-UB-SHOTS-1)"
 
 [[fn]]
@@ -4143,7 +4143,7 @@ rust = "rustyrian_core::sprite::je_load_comp_shapes"
 status = "verified"
 verify = ["diff:sprite::je_load_comp_shapes_and_blits_match_on_every_sheet_file", "diff:sprite::je_load_comp_shapes_error_paths_match"]
 notes = ""
-waived_lines = [{ line = 519, reason = "read failure after a successful open: the only portable trigger is a directory named like the file; on Linux its SEEK_END length is LLONG_MAX and C would read into a NULL buffer (UF-22), so C runs it only on macOS, where the line is covered" }, { line = 520, reason = "read failure after a successful open: the only portable trigger is a directory named like the file; on Linux its SEEK_END length is LLONG_MAX and C would read into a NULL buffer (UF-22), so C runs it only on macOS, where the line is covered" }]
+waived_lines = [{ line = 520, reason = "read failure after a successful open: the only portable trigger is a directory named like the file; on Linux its SEEK_END length is LLONG_MAX and C would read into a NULL buffer (UF-22), so C runs it only on macOS, where the line is covered" }, { line = 521, reason = "read failure after a successful open: the only portable trigger is a directory named like the file; on Linux its SEEK_END length is LLONG_MAX and C would read into a NULL buffer (UF-22), so C runs it only on macOS, where the line is covered" }]
 
 [[fn]]
 c = "sprite.c::JE_loadCompShapesB"
@@ -4259,7 +4259,7 @@ notes = ""
 
 [[fn]]
 c = "sprite.c::JE_loadMainShapeTables"
-c_sha = "5ea952a7aa2a"
+c_sha = "437dc67e0218"
 rust = "rustyrian_core::sprite::je_load_main_shape_tables"
 status = "verified"
 verify = ["diff:sprite::je_load_main_shape_tables_matches_on_real_data", "diff:sprite::je_load_main_shape_tables_missing_file_matches", "diff:sprite::je_load_main_shape_tables_truncated_files_match"]
@@ -4388,11 +4388,11 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::JE_main"
-c_sha = "42f38628a2f9"
+c_sha = "68202167a191"
 rust = "rustyrian_core::tyrian2::je_main"
 status = "verified"
-verify = ["diff:tyrian2::je_main_stops_a_demo_on_input", "diff:tyrian2::je_main_plays_demo_1", "diff:tyrian2::je_main_plays_demo_2", "diff:tyrian2::je_main_plays_demo_3", "diff:tyrian2::je_main_plays_demo_4", "diff:tyrian2::je_main_plays_demo_5", "diff:tyrian2::je_main_plays_one_player", "diff:tyrian2::je_main_plays_two_player_and_arcade", "diff:tyrian2::je_main_ends_a_level", "diff:tyrian2::je_main_runs_level_features", "diff:tyrian2::je_main_ends_quiet_levels", "diff:tyrian2::je_main_quits_and_ends_bonus_levels", "diff:tyrian2::je_main_plays_galaga", "diff:tyrian2::je_main_plays_episode_4_and_random_enemy_2", "diff:tyrian2::je_main_game_over"]
-waived_lines = [{ line = 1116, reason = "netplay level end (reallyEndLevel): netplay-crossplay stops mid-level" }, { line = 2074, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2085, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2086, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2124, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2125, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2128, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2129, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2130, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2131, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2132, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2133, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2136, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2137, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2138, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2139, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2140, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2143, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2144, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2145, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2146, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2147, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2148, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2154, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2155, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2157, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2158, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2226, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2227, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2228, reason = "unreachable: nothing assigns waitToEndLevel" }]
+verify = ["diff:tyrian2::je_main_stops_a_demo_on_input", "diff:tyrian2::je_main_plays_demo_1", "diff:tyrian2::je_main_plays_demo_2", "diff:tyrian2::je_main_plays_demo_3", "diff:tyrian2::je_main_plays_demo_4", "diff:tyrian2::je_main_plays_demo_5", "diff:tyrian2::je_main_plays_one_player", "diff:tyrian2::je_main_plays_two_player_and_arcade", "diff:tyrian2::je_main_ends_a_level", "diff:tyrian2::je_main_runs_level_features", "diff:tyrian2::je_main_ends_quiet_levels", "diff:tyrian2::je_main_quits_and_ends_bonus_levels", "diff:tyrian2::je_main_plays_galaga", "diff:tyrian2::je_main_plays_episode_4_and_random_enemy_2", "diff:tyrian2::je_main_game_over", "diff:tyrian2::je_main_plays_timed_battle"]
+waived_lines = [{ line = 1123, reason = "netplay level end (reallyEndLevel): netplay-crossplay stops mid-level" }, { line = 2086, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2097, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2098, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2136, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2137, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2140, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2141, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2142, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2143, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2144, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2145, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2148, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2149, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2150, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2151, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2152, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2155, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2156, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2157, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2158, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2159, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2160, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2166, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2167, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2169, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2170, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2238, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2239, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2240, reason = "unreachable: nothing assigns waitToEndLevel" }]
 notes = "R9: labels start_level, start_level_first, level_loop as MainLabel. Netplay: the netplay seed, item reload and per-frame state exchange are covered by `cargo xtask coverage` playing netplay-crossplay (C player 1 against Rust player 2 with equal sim digests, as `cargo xtask crossplay` checks); its request branches (pause, in-game menu, skip level, Nort ship), the desync text and the netplay level end stay waived. D-UB-TYRIAN2-4: eventLoc 0 after a jump to the first event starts again from event 1; a kill by the Zinglon beam (no shooting player) scores for nobody; an enemy flag number outside 1..=10 sets nothing"
 
 [[fn]]
@@ -4405,10 +4405,10 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::JE_loadMap"
-c_sha = "25307f5c5725"
+c_sha = "2561e2a83d48"
 rust = "rustyrian_core::tyrian2::je_load_map"
 status = "verified"
-verify = ["diff:tyrian2::je_load_map_loads_every_level_of_episode_1", "diff:tyrian2::je_load_map_loads_every_level_of_episode_2", "diff:tyrian2::je_load_map_loads_every_level_of_episode_3", "diff:tyrian2::je_load_map_loads_every_level_of_episode_4", "diff:tyrian2::je_load_map_runs_script_commands", "diff:tyrian2::je_load_map_shows_texts_and_pictures", "diff:tyrian2::je_load_map_enters_the_item_screen", "diff:tyrian2::je_load_map_ends_an_episode", "diff:tyrian2::je_load_map_refuses_invalid_level_data", "diff:tyrian2::je_load_map_bounds_script_tables", "diff:tyrian2::je_load_map_pans_right_within_the_screen"]
+verify = ["diff:tyrian2::je_load_map_loads_every_level_of_episode_1", "diff:tyrian2::je_load_map_loads_every_level_of_episode_2", "diff:tyrian2::je_load_map_loads_every_level_of_episode_3", "diff:tyrian2::je_load_map_loads_every_level_of_episode_4", "diff:tyrian2::je_load_map_runs_script_commands", "diff:tyrian2::je_load_map_shows_texts_and_pictures", "diff:tyrian2::je_load_map_enters_the_item_screen", "diff:tyrian2::je_load_map_ends_an_episode", "diff:tyrian2::je_load_map_refuses_invalid_level_data", "diff:tyrian2::je_load_map_bounds_script_tables", "diff:tyrian2::je_load_map_pans_right_within_the_screen", "diff:tyrian2::je_load_map_loads_every_level_of_episode_5", "diff:tyrian2::je_load_map_runs_timed_battle_commands"]
 notes = "R10 input boundary for level and episode-script data: D-UB-TYRIAN2-1 (level file: enemy count 1..=40, enemy records, event indices, skip and jump targets, map bytes), D-UB-TYRIAN2-2 (script tables: next-level choices, shop rows, palette numbers, level numbers), D-UB-TYRIAN2-3 (pan-right last-row byte)"
 
 [[fn]]
@@ -4417,21 +4417,21 @@ c_sha = "d766dc5b8203"
 rust = "rustyrian_core::tyrian2::network_start_screen"
 status = "verified"
 verify = ["diff:tyrian2::network_start_screen_matches"]
-waived_lines = [{ line = 3178, reason = "network_connect returns in sync; the sync wait runs only if the opponent acknowledges a later packet before the handshake's final queued CONNECT (out-of-order delivery), which the in-order loopback backend never produces" }, { line = 3180, reason = "network_connect returns in sync; the sync wait runs only if the opponent acknowledges a later packet before the handshake's final queued CONNECT (out-of-order delivery), which the in-order loopback backend never produces" }]
+waived_lines = [{ line = 3209, reason = "network_connect returns in sync; the sync wait runs only if the opponent acknowledges a later packet before the handshake's final queued CONNECT (out-of-order delivery), which the in-order loopback backend never produces" }, { line = 3211, reason = "network_connect returns in sync; the sync wait runs only if the opponent acknowledges a later packet before the handshake's final queued CONNECT (out-of-order delivery), which the in-order loopback backend never produces" }]
 notes = ""
 
 [[fn]]
 c = "tyrian2.c::titleScreen"
-c_sha = "b847f645294c"
+c_sha = "dca29c955dd6"
 rust = "rustyrian_core::tyrian2::title_screen"
 status = "verified"
 verify = ["diff:tyrian2::title_screen_matches"]
-waived_lines = [{ line = 3510, reason = "default case of the menu-item switch: selectedIndex is always one of the seven items" }]
+waived_lines = [{ line = 3539, reason = "default case of the menu-item switch: selectedIndex is always one of the seven items" }]
 notes = ""
 
 [[fn]]
 c = "tyrian2.c::newGame"
-c_sha = "36d34f3771ea"
+c_sha = "0abf6373a2cc"
 rust = "rustyrian_core::tyrian2::new_game"
 status = "verified"
 verify = ["diff:tyrian2::new_game_matches"]
@@ -4439,7 +4439,7 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::newSuperArcadeGame"
-c_sha = "6bf32b4f7389"
+c_sha = "3ae8d7b8f180"
 rust = "rustyrian_core::tyrian2::new_super_arcade_game"
 status = "verified"
 verify = ["diff:tyrian2::new_super_arcade_game_matches"]
@@ -4447,7 +4447,7 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::newSuperTyrianGame"
-c_sha = "05a86a288888"
+c_sha = "a96a2c408c6a"
 rust = "rustyrian_core::tyrian2::new_super_tyrian_game"
 status = "verified"
 verify = ["diff:tyrian2::new_super_tyrian_game_matches"]
@@ -4487,7 +4487,7 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::JE_makeEnemy"
-c_sha = "bade59bcf56c"
+c_sha = "b10e29d1f805"
 rust = "rustyrian_core::tyrian2::je_make_enemy"
 status = "verified"
 verify = ["diff:tyrian2::je_new_enemy_matches_on_every_enemy_record", "diff:tyrian2::je_create_new_event_enemy_matches"]
@@ -4495,7 +4495,7 @@ notes = "eDatI comes from level event data (eventdat + enemyTypeOfs) and indexes
 
 [[fn]]
 c = "tyrian2.c::JE_createNewEventEnemy"
-c_sha = "6ebb456d48a6"
+c_sha = "dc54688a51ac"
 rust = "rustyrian_core::tyrian2::je_create_new_event_enemy"
 status = "verified"
 verify = ["diff:tyrian2::je_create_new_event_enemy_matches", "diff:tyrian2::je_create_new_event_enemy_every_branch"]
@@ -4519,7 +4519,7 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::JE_eventSystem"
-c_sha = "00d9b3b2c71b"
+c_sha = "29577510b4f1"
 rust = "rustyrian_core::tyrian2::je_event_system"
 status = "verified"
 verify = ["diff:tyrian2::je_event_system_matches_on_synthetic_events", "diff:tyrian2::je_event_system_runs_every_shipped_event"]
@@ -4543,7 +4543,7 @@ notes = ""
 
 [[fn]]
 c = "tyrian2.c::draw_boss_bar"
-c_sha = "7820fb971d34"
+c_sha = "44d38c252b68"
 rust = "rustyrian_core::tyrian2::draw_boss_bar"
 status = "verified"
 verify = ["diff:tyrian2::draw_boss_bar_matches"]
@@ -4551,11 +4551,11 @@ notes = ""
 
 [[fn]]
 c = "varz.c::JE_getShipInfo"
-c_sha = "1b8060b2265a"
+c_sha = "1f847dcf542d"
 rust = "rustyrian_core::varz::je_get_ship_info"
 status = "verified"
 verify = ["diff:varz::je_get_ship_info_matches", "diff:varz::out_of_table_item_reads_are_zero"]
-notes = "D-UB-VARZ-2: item-table reads guarded"
+notes = "D-UB-VARZ-2: item-table reads guarded (custom ships read ships[] past the table for the sheet choice)"
 
 [[fn]]
 c = "varz.c::JE_SGr"
@@ -4583,7 +4583,7 @@ notes = ""
 
 [[fn]]
 c = "varz.c::JE_tyrianHalt"
-c_sha = "d376e8da4339"
+c_sha = "ccdd0f7d90c3"
 rust = "rustyrian_core::varz::je_tyrian_halt"
 status = "verified"
 verify = ["diff:network::je_tyrian_halt_matches"]
@@ -4607,7 +4607,7 @@ notes = "armor/shield pointers are the fields of player[p] (R8)"
 
 [[fn]]
 c = "varz.c::JE_setupExplosion"
-c_sha = "194f41de4b52"
+c_sha = "690adeb175db"
 rust = "rustyrian_core::varz::je_setup_explosion"
 status = "verified"
 verify = ["diff:varz::je_setup_explosion_matches", "diff:varz::je_player_damage_matches", "diff:varz::explosion_types_outside_the_table_set_nothing"]
@@ -4631,7 +4631,7 @@ notes = ""
 
 [[fn]]
 c = "varz.c::JE_playerDamage"
-c_sha = "26b46b73513b"
+c_sha = "abd29b3be465"
 rust = "rustyrian_core::varz::je_player_damage"
 status = "verified"
 verify = ["diff:varz::je_player_damage_matches"]
@@ -4743,7 +4743,7 @@ notes = ""
 
 [[fn]]
 c = "video.c::init_video"
-c_sha = "f2d77491568f"
+c_sha = "0221092fc5dd"
 rust = "rustyrian_core::video::init_video"
 status = "verified"
 verify = ["diff:video::init_video_matches_c"]
@@ -5092,6 +5092,22 @@ c_sha = "e4f0a2988efb"
 rust = "rustyrian_core::xmas::xmas_prompt"
 status = "verified"
 verify = ["diff:xmas::xmas_prompt_matches", "diff:xmas::xmas_prompt_answers_match"]
+notes = ""
+
+[[fn]]
+c = "game_menu.c::JE_saveRequest"
+c_sha = "4af7b475f92a"
+rust = "rustyrian_core::game_menu::je_save_request"
+status = "verified"
+verify = ["diff:game_menu::je_save_request_matches", "diff:game_menu::je_item_screen_save_confirmation_matches"]
+notes = ""
+
+[[fn]]
+c = "menus.c::timedBattleSelect"
+c_sha = "63fe6fa44ec8"
+rust = "rustyrian_core::menus::timed_battle_select"
+status = "verified"
+verify = ["diff:menus::timed_battle_select_matches", "diff:menus::menus_clicks_and_keys_match"]
 notes = ""
 # Port status per upstream C function. Maintained by `cargo xtask manifest-sync`;
 # see porting/RULES.md for the meaning of each field.

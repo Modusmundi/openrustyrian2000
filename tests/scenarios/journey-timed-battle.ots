@@ -1,0 +1,43 @@
+ots 1
+# journey-timed-battle: Players: 1 Player Timed Battle (T2K); Timed Battle Selection: Savara;
+# Normal; survive until the timer runs out; the level-end screen; enter a high score; its table;
+# quit.
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: Start New Game
+@8500 key-down RETURN
+@8560 key-up RETURN
+# Players: 1 Player Timed Battle (Down x2)
+@10300 key-down DOWN
+@10360 key-up DOWN
+@10600 key-down DOWN
+@10660 key-up DOWN
+@10900 key-down RETURN
+@10960 key-up RETURN
+# Timed Battle Selection: Savara (Down x2)
+@12000 key-down DOWN
+@12060 key-up DOWN
+@12300 key-down DOWN
+@12360 key-up DOWN
+@12600 key-down RETURN
+@12660 key-up RETURN
+# Difficulty: Normal
+@13800 key-down RETURN
+@13860 key-up RETURN
+# Savara (from ~16 s): hold fire; the scrolling stops at ~30 s; the timer runs out at ~174 s
+@16500 key-down SPACE
+@176000 key-up SPACE
+# level end (Time Bonus 0, Lives Bonus 1000), "Press a key" at ~183.5 s
+@185000 key-down RETURN
+@185060 key-up RETURN
+# high score (cash 7355, first in the Savara table): enter the name PARITY
+@188000 text "PARITY"
+@189000 key-down RETURN
+@189060 key-up RETURN
+# the Savara high-score table ("Press a key" at ~193.3 s); back to the title
+@195000 key-down RETURN
+@195060 key-up RETURN
+# title: Quit (Up wraps to it; the high scores are written on exit)
+@199000 key-down UP
+@199060 key-up UP
+@199300 key-down RETURN
+@199360 key-up RETURN

@@ -276,7 +276,8 @@ fn adjust_difficulty_matches_c() {
     );
 }
 
-/// High-score slots with ties and names of every length.
+/// Entries of the 20 Tyrian 2000 high-score tables, with ties and names of
+/// every length.
 fn any_scores() -> impl Strategy<Value = Vec<(i32, String, u8)>> {
     prop::collection::vec(
         (
@@ -284,46 +285,33 @@ fn any_scores() -> impl Strategy<Value = Vec<(i32, String, u8)>> {
             "[A-Z ]{0,29}",
             any::<u8>(),
         ),
-        rustyrian_core::config::SAVE_FILES_NUM,
+        20 * 3,
     )
 }
 
 fn apply_scores(g: &mut rustyrian_core::Game, scores: &[(i32, String, u8)]) {
-    for (f, (score, name, diff)) in g.config.save_files.iter_mut().zip(scores) {
-        f.high_score1 = *score;
-        f.high_score_name = [b'#'; 30];
-        f.high_score_name[..name.len()].copy_from_slice(name.as_bytes());
-        f.high_score_name[name.len()] = 0;
-        f.high_score_diff = *diff;
+    let entries = g.config.t2k_high_scores.iter_mut().flatten();
+    for (e, (score, name, diff)) in entries.zip(scores) {
+        e.score = *score;
+        e.player_name = [b'#'; 30];
+        e.player_name[..name.len()].copy_from_slice(name.as_bytes());
+        e.player_name[name.len()] = 0;
+        e.difficulty = *diff;
     }
 }
 
 #[test]
 fn sort_high_scores_match_c() {
-    run_on_rig(
-        (any_scores(), 0u8..=15, any::<bool>()),
-        500,
-        |rig, (scores, temp, all)| {
-            apply_scores(&mut rig.g, &scores);
-            rig.g.varz.temp = temp;
-            rig.store();
-            // SAFETY: plain C calls; `temp + 2` is a save slot.
-            unsafe {
-                if all {
-                    b::JE_sortHighScores();
-                } else {
-                    b::JE_sort();
-                }
-            }
-            if all {
-                mi::je_sort_high_scores(&mut rig.g);
-            } else {
-                mi::je_sort(&mut rig.g);
-            }
-            same!(rig; config, varz);
-            Ok(())
-        },
-    );
+    run_on_rig((any_scores(), 0u8..=15), 500, |rig, (scores, temp)| {
+        apply_scores(&mut rig.g, &scores);
+        rig.g.varz.temp = temp;
+        rig.store();
+        // SAFETY: plain C call.
+        unsafe { b::JE_sortHighScores() };
+        mi::je_sort_high_scores(&mut rig.g);
+        same!(rig; config, varz);
+        Ok(())
+    });
 }
 
 #[test]
@@ -346,7 +334,7 @@ fn gamma_check_matches_c() {
 fn sf_codes_match_c() {
     let strategy = (
         1u8..=2,
-        prop_oneof![0u8..=13, 15u8..=255],
+        any::<u8>(),
         (-2i16..=2, -2i16..=2),
         any::<bool>(),
         any::<bool>(),
@@ -429,7 +417,11 @@ fn hud_drawing_matches_c() {
             any::<bool>(),
         ),
         (1u32..=2, "[A-Za-z0-9 ]{0,10}", "[A-Za-z0-9 ]{0,10}"),
-        ("[ -~]{0,30}", prop_oneof![Just(0u16), 1u16..200]),
+        (
+            "[ -~]{0,30}",
+            prop_oneof![Just(0u16), 1u16..200],
+            any::<bool>(),
+        ),
         (
             0u32..=3,
             any::<u16>(),
@@ -448,7 +440,7 @@ fn hud_drawing_matches_c() {
             bombs,
             (one, two, galaga, net, cheat),
             (me, mine, theirs),
-            (text, erase),
+            (text, erase, smoothie6),
             (mode, cx, cy, filter, bright),
         )| {
             apply_loadout(&mut rig.g, &l);
@@ -484,6 +476,7 @@ fn hud_drawing_matches_c() {
             rig.g.network.network_player_name = Some(mine.into_bytes());
             rig.g.network.network_opponent_name = Some(theirs.into_bytes());
             rig.g.mainint.text_erase = erase;
+            rig.g.config.smoothies[6 - 1] = smoothie6;
             rig.store();
             let ctext = std::ffi::CString::new(text.clone()).unwrap();
             let seg = rig.g.video.vga_screen_seg;
@@ -833,26 +826,20 @@ fn load_screen_mouse_matches_c() {
 
 #[test]
 fn high_score_screen_matches_c() {
+    // Every board, with difficulties past the name table (reset to 0).
     let setup = |g: &mut rustyrian_core::Game| {
-        for (i, f) in g.config.save_files.iter_mut().enumerate() {
-            f.high_score1 = 1000 * i as i32;
-            f.high_score_name = [0; 30];
-            f.high_score_name[..5].copy_from_slice(b"PILOT");
-            f.high_score_diff = (i % 12) as u8;
+        let entries = g.config.t2k_high_scores.iter_mut().flatten();
+        for (i, e) in entries.enumerate() {
+            e.score = 1000 * i as i32;
+            e.player_name = [0; 30];
+            e.player_name[..5].copy_from_slice(b"PILOT");
+            e.difficulty = (i % 13) as u8;
         }
-        g.episodes.episode_avail = [true, false, true, false, false];
     };
-    let s = input(
-        &[
-            (1500, "LEFT"),
-            (2500, "LEFT"),
-            (3500, "RIGHT"),
-            (4500, "A"),
-            (5500, "RETURN"),
-        ],
-        &[],
-        &[(4000, "mouse-move 30 30")],
-    );
+    let mut keys = vec![(1500, "LEFT"), (2500, "LEFT"), (3500, "RIGHT"), (4500, "A")];
+    keys.extend((0..9).map(|i| (5000 + 500 * i, "RIGHT")));
+    keys.extend([(10000, "LEFT"), (11000, "RETURN")]);
+    let s = input(&keys, &[], &[(4000, "mouse-move 30 30")]);
     let out = screen_run(
         &s,
         setup,
@@ -1185,11 +1172,47 @@ fn high_score_setup(
         g.player.player[0].cash = cash[0];
         g.player.player[1].cash = cash[1];
         g.config.difficulty_level = 3;
-        for (i, f) in g.config.save_files.iter_mut().enumerate() {
-            f.high_score1 = 500 * (i as i32 % 3 + 1);
-            f.high_score_name = [0; 30];
-            f.high_score_name[..3].copy_from_slice(b"OLD");
+        for table in g.config.t2k_high_scores.iter_mut() {
+            for (i, e) in table.iter_mut().enumerate() {
+                e.score = 500 * (i as i32 + 1);
+                e.player_name = [0; 30];
+                e.player_name[..3].copy_from_slice(b"OLD");
+                e.difficulty = i as u8;
+            }
         }
+    }
+}
+
+fn timed_battle_setup(selection: u8, cash: u64) -> impl FnOnce(&mut rustyrian_core::Game) {
+    move |g| {
+        high_score_setup(false, 1, [cash, 0])(g);
+        g.config.timed_battle_mode = true;
+        g.config.time_battle_selection = selection;
+    }
+}
+
+#[test]
+fn high_score_check_timed_battle_matches_c() {
+    // Timed battle: the score is the cash, the table is the battle's; Escape
+    // does not cancel the entry.
+    for (selection, cash, keys) in [
+        (1u8, 1_200u64, &[(2000u32, "ESCAPE"), (9000, "SPACE")][..]),
+        (3, 800, &[(2000, "RETURN"), (9000, "SPACE")][..]),
+        (2, 100, &[][..]), // no high score
+    ] {
+        let s = input(keys, &[], &[(1500, "text \"TB\"")]);
+        let out = if keys.is_empty() {
+            screen_run_quiet
+        } else {
+            screen_run
+        }(
+            &s,
+            timed_battle_setup(selection, cash),
+            // SAFETY: plain C call on the test thread.
+            || unsafe { b::JE_highScoreCheck() },
+            mi::je_high_score_check,
+        );
+        assert_eq!(out, Ok(()), "battle {selection}");
     }
 }
 
@@ -1247,8 +1270,8 @@ fn high_score_check_matches_c() {
     let s = input(&[], &[], &[]);
     let setup = |g: &mut rustyrian_core::Game| {
         high_score_setup(false, 3, [0, 0])(g);
-        for f in g.config.save_files.iter_mut() {
-            f.high_score1 = i32::MAX;
+        for e in g.config.t2k_high_scores.iter_mut().flatten() {
+            e.score = i32::MAX;
         }
     };
     let out = screen_run_quiet(
@@ -1274,7 +1297,7 @@ fn high_score_check_long_name_matches_c() {
     );
     let out = screen_run(
         &s,
-        high_score_setup(false, 1, [1_000_000, 0]),
+        high_score_setup(false, 5, [1_000_000, 0]),
         // SAFETY: plain C call on the test thread.
         || unsafe { b::JE_highScoreCheck() },
         mi::je_high_score_check,
@@ -1306,9 +1329,15 @@ fn operation_load_matches_c() {
 
 #[test]
 fn operation_save_matches_c() {
-    // Name editing (backspace, typing past the limit), then Enter saves.
+    // Name editing (backspace, typing past the limit), then Enter and the
+    // confirmation (JE_saveRequest) saves.
     let s = input(
-        &[(1500, "BACKSPACE"), (2000, "BACKSPACE"), (4000, "RETURN")],
+        &[
+            (1500, "BACKSPACE"),
+            (2000, "BACKSPACE"),
+            (4000, "RETURN"),
+            (5000, "RETURN"),
+        ],
         &[],
         &[(3000, "text \"PILOT 1234567890XYZ\"")],
     );
@@ -1324,11 +1353,13 @@ fn operation_save_matches_c() {
     );
     assert_eq!(out, Ok(()));
 
-    // Escape, the cancel button, the OK button.
+    // Escape, the cancel button, the OK button declined, the OK button
+    // confirmed by a click.
     for (keys, clicks) in [
         (&[(1500, "ESCAPE")][..], &[][..]),
         (&[][..], &[(1500, 20, 20, 1), (2500, 190, 130, 1)][..]),
-        (&[][..], &[(1500, 100, 130, 1)][..]),
+        (&[(2500, "ESCAPE")][..], &[(1500, 100, 130, 1)][..]),
+        (&[][..], &[(1500, 100, 130, 1), (2500, 100, 130, 1)][..]),
     ] {
         let s = input(keys, clicks, &[(1200, "text \"Q\"")]);
         let out = screen_run(
@@ -1397,7 +1428,7 @@ fn out_char_glow_matches_c() {
 fn next_episode_matches_c() {
     // (initial/episode, constant play, jump back to episode 1, mtrand seed);
     // a key every second ends each wait (credits, the episode title).
-    let cases: [(u8, bool, bool, u64); 5] = [
+    let cases: [(u8, bool, bool, u64); 6] = [
         // Episode 1 ends normally: no high score (scores are high).
         (1, false, false, 1),
         // Constant play: no high-score check and no wait.
@@ -1406,8 +1437,9 @@ fn next_episode_matches_c() {
         // for two seeds.
         (3, false, true, 4),
         (3, false, true, 7),
-        // Episode 4 (the last available): no high-score check.
+        // Episodes 4 and 5: checked too (scores are high).
         (4, false, false, 3),
+        (5, false, false, 5),
     ];
     let keys: Vec<(u32, &str)> = (0..30).map(|i| (2000 + 1000 * i, "SPACE")).collect();
     for (episode, constant, jump, seed) in cases {
@@ -1421,8 +1453,8 @@ fn next_episode_matches_c() {
                 g.params.constant_play = constant;
                 g.episodes.jump_back_to_episode1 = jump;
                 rustyrian_core::mtrand::mt_srand(g, seed);
-                for f in g.config.save_files.iter_mut() {
-                    f.high_score1 = i32::MAX;
+                for e in g.config.t2k_high_scores.iter_mut().flatten() {
+                    e.score = i32::MAX;
                 }
             },
             // SAFETY: plain C call on the test thread.
@@ -1527,6 +1559,7 @@ struct LevelEnd {
     timer: bool,
     episode: u8,
     enemies: (u16, u16),
+    timed_battle: Option<(u16, usize)>,
 }
 
 #[test]
@@ -1541,8 +1574,25 @@ fn end_level_ani_matches_c() {
         timer: false,
         episode: 1,
         enemies: (0, 0),
+        timed_battle: None,
     };
     let cases = [
+        // Timed battle: time bonus and one bonus per life.
+        (
+            LevelEnd {
+                timed_battle: Some((1234, 3)),
+                enemies: (5, 8),
+                ..base
+            },
+            &[(3000u32, "SPACE"), (40000, "SPACE")][..],
+        ),
+        (
+            LevelEnd {
+                timed_battle: Some((7, 1)),
+                ..base
+            },
+            &[(1500, "SPACE"), (4000, "SPACE")][..],
+        ),
         (base, &[(9000u32, "SPACE")][..]),
         (
             LevelEnd {
@@ -1607,6 +1657,12 @@ fn end_level_ani_matches_c() {
                 g.config.cube_max = case.cubes;
                 g.varz.level_timer = case.timer;
                 g.varz.level_timer_countdown = 0;
+                if let Some((countdown, lives)) = case.timed_battle {
+                    g.config.timed_battle_mode = true;
+                    g.varz.level_timer_countdown = countdown;
+                    g.player.player[0].items.weapon[0].power = lives as u8;
+                    g.player.player[0].lives = Some(0);
+                }
                 g.episodes.episode_num = case.episode;
                 (g.varz.enemy_killed, g.varz.total_enemy) = case.enemies;
                 g.config.initial_difficulty = 2;
@@ -1620,23 +1676,6 @@ fn end_level_ani_matches_c() {
         );
         assert_eq!(out, Ok(()), "{case:?}");
     }
-}
-
-/// D-UB-SFCODES-SHIP: ship 14 has no row in `shipCombos` (C reads one row
-/// past its end); Rust treats it as a ship without combos, which cancels
-/// every combo in progress.
-#[test]
-fn sf_codes_ship_without_combo_row_cancels_combos() {
-    let mut rig = Rig::from_fixture("ots 1\n", 500);
-    let g = &mut rig.g;
-    g.player.player[0].items.ship = 14;
-    g.config.super_tyrian = false;
-    g.varz.sf_current_code = [[3; 21]; 2];
-    g.varz.sf_executed = [0; 2];
-    mi::je_sf_codes(g, 1, 10, 10, 10, 5);
-    assert_eq!(g.varz.sf_current_code[0][..3], [0, 0, 0]);
-    assert_eq!(g.varz.sf_current_code[0][3..], [3; 18]);
-    assert_eq!(g.varz.sf_executed, [0, 0]);
 }
 
 #[test]
@@ -1758,7 +1797,7 @@ fn next_episode_super_carrot_matches_c() {
     for seed in 0..60u64 {
         let mut rig = Rig::from_fixture(&s, 500);
         rig.g.episodes.initial_episode_num = 1;
-        rig.g.episodes.episode_num = 4;
+        rig.g.episodes.episode_num = 5;
         rig.g.params.constant_play = false;
         rig.g.player.player[0].items.weapon[0].id = 1;
         rustyrian_core::mtrand::mt_srand(&mut rig.g, seed);
@@ -2149,8 +2188,8 @@ fn apply_pilot(g: &mut rustyrian_core::Game, p: usize, s: &Pilot) {
     (pl.shield, pl.shield_max, pl.armor, pl.initial_armor) = s.hull;
 }
 
-/// Has mouse, three buttons, buttons down, relative motion x and y.
-type MouseSetup = (bool, bool, u8, i32, i32);
+/// Has mouse, buttons pressed (`mouse_pressed`), relative motion x and y.
+type MouseSetup = (bool, [bool; 4], i32, i32);
 /// Charge level, max, wait, graphic, graphic wait.
 type ChargeSetup = (u8, u8, u8, u8, u8);
 
@@ -2184,7 +2223,7 @@ fn any_scene() -> impl Strategy<Value = Scene> {
             prop::bool::weighted(0.2),
             any::<bool>(),
             any::<bool>(),
-            prop_oneof![3 => Just(0u8), 1 => 1u8..=8],
+            prop_oneof![3 => Just(0u8), 1 => 1u8..=9],
         ),
         (
             prop::bool::weighted(0.25),
@@ -2204,8 +2243,7 @@ fn any_scene() -> impl Strategy<Value = Scene> {
             prop::array::uniform2(0u8..=2),
             (
                 any::<bool>(),
-                any::<bool>(),
-                0u8..8,
+                prop::array::uniform4(any::<bool>()),
                 -60i32..=60,
                 -60i32..=60,
             ),
@@ -2276,7 +2314,7 @@ fn apply_scene(g: &mut rustyrian_core::Game, s: &Scene) {
         g.mainint.constant_last_x,
     ) = s.cheats;
 
-    let (play_demo, keys, devices, (has_mouse, three, buttons, rx, ry)) = s.input;
+    let (play_demo, keys, devices, (has_mouse, pressed, rx, ry)) = s.input;
     // Without a demo, `playDemoKeys` would read a closed file.
     g.demo.play_demo &= play_demo;
     for (i, &down) in keys.iter().enumerate() {
@@ -2285,8 +2323,7 @@ fn apply_scene(g: &mut rustyrian_core::Game, s: &Scene) {
     }
     g.config.input_device = devices;
     g.mouse.has_mouse = has_mouse;
-    g.mouse.mouse_has_three_buttons = three;
-    g.keyboard.mouse_buttons_down = buttons;
+    g.keyboard.mouse_pressed = pressed;
     g.keyboard.mouse_window_x_relative = rx;
     g.keyboard.mouse_window_y_relative = ry;
 
@@ -2401,7 +2438,7 @@ fn quiet_scene() -> Scene {
         mode: (false, false, false, false, 0),
         level: (false, 0, 0, 0, false),
         cheats: (false, false, 0),
-        input: (false, [false; 8], [1, 1], (false, false, 0, 0, 0)),
+        input: (false, [false; 8], [1, 1], (false, [false; 4], 0, 0)),
         look: (false, false, false, 0, [2, 2], false),
         weapons: (false, [0; 11], (0, 0, 0, 0, 0), 2, 0),
         attach: (0, false, false, 0.0, 0.0),
@@ -2455,7 +2492,7 @@ type GameEdit = fn(&mut rustyrian_core::Game);
 /// swap, orbiting and charged sidekicks.
 #[test]
 fn player_movement_edge_cases_match_c() {
-    let cases: [(&str, SceneEdit, GameEdit); 11] = [
+    let cases: [(&str, SceneEdit, GameEdit); 13] = [
         (
             "last life, galaga",
             |s| {
@@ -2489,7 +2526,7 @@ fn player_movement_edge_cases_match_c() {
         ),
         (
             "mouse past the clamp",
-            |s| s.input.3 = (true, false, 0, -200, -200),
+            |s| s.input.3 = (true, [false; 4], -200, -200),
             |g| g.config.input_device = [0, 0],
         ),
         (
@@ -2555,11 +2592,27 @@ fn player_movement_edge_cases_match_c() {
             },
         ),
         (
-            "charged unlimited sidekick fires",
+            "charging unlimited sidekick does not auto-fire",
             |s| s.input.1[FIRE] = true,
             |g| {
                 let unlimited = option_where(g, |o| o.ammo == 0 && o.wport > 0 && o.pwr > 0);
                 give_sidekick(g, 0, unlimited, 1);
+            },
+        ),
+        (
+            "charged unlimited sidekick fires on its own button",
+            |s| s.input.1[LEFT_SIDEKICK] = true,
+            |g| {
+                let unlimited = option_where(g, |o| o.ammo == 0 && o.wport > 0 && o.pwr > 0);
+                give_sidekick(g, 0, unlimited, 1);
+            },
+        ),
+        (
+            "uncharged unlimited sidekick auto-fires",
+            |s| s.input.1[FIRE] = true,
+            |g| {
+                let unlimited = option_where(g, |o| o.ammo == 0 && o.wport > 0 && o.pwr == 0);
+                give_sidekick(g, 0, unlimited, 0);
             },
         ),
     ];
@@ -2806,11 +2859,15 @@ const COMMAND_KEYS: [usize; 22] = [
 ];
 
 /// Custom ships whose items lie inside the tables (`JE_SGr` indexes
-/// `GR[graphic-1]`, `varz.c:381`).
+/// `GR[graphic-1]`, `varz.c:381`), with extra-shapes graphics (8..=15):
+/// `JE_getShipInfo` picks player 1's sheet from `ships[ship]` before
+/// `JE_SGr`, which for a custom ship reads past `ships`, so only an
+/// extra-shapes graphic makes the C sheet deterministic (D-UB-VARZ-2;
+/// `varz::out_of_table_item_reads_are_zero` checks the 1..=7 graphics).
 fn any_extra_ships() -> impl Strategy<Value = Vec<u8>> {
     prop::collection::vec(
         (
-            1u8..=15,
+            8u8..=15,
             (0u8..=PORT_NUM as u8, 0u8..=PORT_NUM as u8),
             0u8..=SPECIAL_NUM as u8,
             prop::array::uniform2(0u8..=OPTION_NUM as u8),
@@ -3358,11 +3415,12 @@ fn main_keyboard_input_combinations_match_c() {
         (&[59, 63, 65], |g| g.network.is_network_game = true),
         (&[42, 69, 71, 31, 34, 38, 39], |_| {}),
         (&[42, 45], |g| g.config.level_filter = 15),
+        // Graphic 8 (extra shapes): see `any_extra_ships` (D-UB-VARZ-2).
         (&[43, 30], |g| {
             g.editship.extra_avail = true;
             for k in 0..10 {
                 g.editship.extra_ships[k * 15..k * 15 + 9]
-                    .copy_from_slice(&[1, 1, 1, 0, 0, 0, 1, 28, 1]);
+                    .copy_from_slice(&[8, 1, 1, 0, 0, 0, 1, 28, 1]);
             }
             g.varz.edit_ship1 = true;
             g.player.player[0].armor = 3;

@@ -1,0 +1,34 @@
+# --- session 3b: Super Arcade via the title code PRETZEL (Tyrian 2000 SA ship 9)
+label title
+wait 1000
+type PRETZEL
+wait 3000
+shot c1-after-code
+key Return
+wait 2500
+shot c2
+key Return
+wait 2500
+shot c3
+key Return
+label itemscreen
+wait 2500
+shot c4-shop
+key Return
+label level
+hold Space
+frames 60
+hold Space Left
+frames 120
+hold Space Right
+frames 120
+hold Space Left_Ctrl Left_Alt
+frames 150
+hold Space Up
+frames 60
+hold Space Down Right
+frames 150
+hold
+frames 2
+shot c9-in-level
+halt

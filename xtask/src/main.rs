@@ -29,7 +29,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Download, verify, and extract the freeware Tyrian 2.1 data into `data/`.
+    /// Download, verify, and extract the freeware Tyrian 2000 data into `data/`.
     FetchData,
     /// Regenerate `porting/inventory.json` and the oracle's generated C/headers.
     GenOracle,

@@ -1,0 +1,225 @@
+# title -> new game -> 1 player full game -> episode 5 -> normal -> shop
+label title
+wait 500
+key Return
+wait 1500
+key Return
+wait 1500
+key Down
+wait 300
+key Down
+wait 300
+key Down
+wait 300
+key Down
+wait 500
+key Return
+wait 1500
+key Return
+label itemscreen
+wait 3000
+# --- session 1 (ep 5): ship specs, buy/sell ship, guns + power, shield, generator, sidekicks;
+#     save in slot 1, load it, start the level and play 600 frames.
+# Submenu pattern: Return enters, Down/Right/Left choose, Return buys (cursor jumps to DONE),
+# Return on DONE leaves. Inside the weapon-simulator submenus, waits count simulator frames ("sims"),
+# so every key lands on the same simulator frame in both trees.
+mark shop-entry
+shot s00-shop
+key Down
+wait 400
+key Return
+wait 2000
+shot s01-shipspecs
+key Return
+wait 1500
+key Down
+wait 400
+key Return
+wait 1500
+shot s02-upgrade
+# Ship Type: Fang, Talon (sells Fang), Fang
+key Return
+wait 1500
+key Down
+wait 600
+key Return
+wait 1200
+mark ship-fang
+key Up
+wait 600
+key Up
+wait 600
+key Return
+wait 1200
+mark ship-talon
+key Up
+wait 600
+key Return
+wait 1200
+mark ship-fang-again
+shot s03-shiptype
+key Return
+wait 1500
+# Front Gun: 2nd item, power +2 -1, buy, leave
+key Down
+wait 600
+key Return
+sims 60
+key Down
+sims 24
+key Right
+sims 24
+key Right
+sims 24
+key Left
+sims 24
+shot s04-front-power
+key Return
+sims 45
+mark front-bought
+key Return
+wait 1500
+# Rear Gun: cursor starts on the fitted item (None) -> Up = Heavy Guided Bombs, power +1, buy, leave
+key Down
+wait 600
+key Return
+sims 60
+key Up
+sims 24
+key Right
+sims 24
+shot s05-rear
+key Return
+sims 45
+shot s05b-rear-bought
+mark rear-bought
+key Return
+wait 1500
+# Shield (ship picture, no simulator): Up from the fitted shield
+key Down
+wait 600
+key Return
+wait 1500
+key Up
+wait 800
+shot s06-shield
+key Return
+wait 1500
+mark shield-bought
+key Return
+wait 1500
+# Generator: Up from the fitted MR-12 = MR-9 (sell down), then Down Down = MicroFusion if affordable
+key Down
+wait 600
+key Return
+sims 45
+key Up
+sims 24
+key Return
+sims 45
+mark generator-bought
+key Return
+wait 1500
+# Left sidekick: from None, Up = Satellite Marlo
+key Down
+wait 600
+key Return
+sims 45
+key Up
+sims 24
+shot s07-left-sidekick
+key Return
+sims 45
+mark left-sidekick-bought
+key Return
+wait 1500
+# Right sidekick: from None, Up Up = MicroSol FrontBlaster (charging-free front sidekick) or 2nd item
+key Down
+wait 600
+key Return
+sims 45
+key Up
+sims 24
+key Up
+sims 24
+shot s08-right-sidekick
+key Return
+sims 45
+mark right-sidekick-bought
+key Return
+wait 1500
+shot s09-upgrade-after
+# Done -> Game Menu
+key Down
+wait 600
+key Return
+wait 1500
+shot s10-gamemenu
+# Options -> Save -> slot 1 -> type a name -> Return -> JE_saveRequest (Return = save)
+key Down
+wait 600
+key Return
+wait 1500
+key Down
+wait 600
+key Return
+wait 1500
+shot s11-save-slots
+key Return
+wait 1500
+key Backspace
+wait 300
+key Backspace
+wait 300
+type VALID8
+wait 1000
+shot s12-save-name
+key Return
+wait 1500
+shot s13-save-request
+key Return
+wait 2000
+shot s14-after-save
+mark saved
+# back to Options, Load -> slot 1
+key Escape
+wait 1500
+key Up
+wait 600
+key Return
+wait 1500
+shot s15-load-slots
+key Return
+label itemscreen
+wait 3000
+shot s16-after-load
+mark loaded
+# Start Level (Game Menu: Data, Ship Specs, Upgrade Ship, Options, Start Level)
+key Down
+wait 400
+key Down
+wait 400
+key Down
+wait 400
+key Down
+wait 400
+shot s17-start-level
+key Return
+wait 2500
+shot s18-next-level
+key Return
+label level
+hold Space Up
+frames 100
+hold Space Left Left_Ctrl
+frames 150
+hold Space Right Left_Alt
+frames 150
+hold Space Down Return
+frames 2
+hold Space Down
+frames 200
+hold
+frames 5
+shot s19-in-level
+halt

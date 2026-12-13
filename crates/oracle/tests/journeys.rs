@@ -226,27 +226,30 @@ fn demo_menu() {
     assert_ne!(s[1].mtrand.mt_global, s[2].mtrand.mt_global);
 }
 
-/// Every shop category: buying an item takes its price (minus the trade-in of
-/// the owned item) and equips it; trading back restores both. Then the kept
-/// Multi-Cannon and Satellite Marlo are equipped in level 1.
+/// Every shop category of episode 5: buying an item takes its price (minus the
+/// trade-in of the owned item) and equips it; trading back restores both. Then
+/// the kept Dragon Frost (a T2K weapon) and Satellite Marlo are equipped in
+/// episode 5 level 1.
 #[test]
 fn journey_new_game_shop() {
     let j = Journey::new("journey_new_game_shop", "journey-new-game-shop.ots");
-    let (frames, _) = j.trace("trace", None, 69_500);
-    // Checkpoints (script ms): the Game Menu, then after each buy and each
-    // trade back (see the script's comments), the two kept items, level 1.
+    let (frames, _) = j.trace("trace", None, 75_000);
+    // Checkpoints (script ms, just before the step's first key): each
+    // category before its buy and after it (the trade back of one category is
+    // the start of the next), the two kept items, level 1.
     let times = [
-        15_000, 20_000, 21_900, 24_000, 25_800, 27_900, 29_700, 31_800, 33_600, 35_700, 37_500,
-        39_600, 41_400, 44_700, 47_700, 69_000,
+        16_850, 18_650, 20_750, 23_450, 26_450, 28_250, 30_350, 32_150, 34_250, 36_050, 38_150,
+        39_950, 42_050, 43_850, 45_650, 49_850, 52_850, 74_500,
     ];
     let picks: Vec<u64> = times.iter().map(|&t| at(&frames, t)).collect();
     let s = j.snapshots(None, &picks);
     let start = &s[0];
-    assert_eq!(cash(start), 10_000);
+    assert_eq!(cash(start), 20_000);
 
     type Slot = fn(&rustyrian_core::player::PlayerItems) -> u8;
-    let categories: [(&str, Slot, i64); 6] = [
-        ("front gun", |i| i.weapon[0].id, -250),
+    let categories: [(&str, Slot, i64); 7] = [
+        ("ship type", |i| i.ship, -2000),
+        ("front gun", |i| i.weapon[0].id, -200),
         ("rear gun", |i| i.weapon[1].id, -1000),
         ("shield", |i| i.shield, 500),
         ("generator", |i| i.generator, 1500),
@@ -276,18 +279,22 @@ fn journey_new_game_shop() {
         );
         assert_eq!(sold_items, pre_items, "{what}: nothing else changed");
     }
-    let (front, left) = (&s[13], &s[14]);
-    assert_eq!(cash(front), 9_750);
+    assert_eq!(
+        s[3].player.player[0].items.weapon[0].id, 45,
+        "the Dragon Frost, a T2K weapon port (Tyrian 2.1 has 42)"
+    );
+    let (front, left) = (&s[15], &s[16]);
+    assert_eq!(cash(front), 19_800);
     assert_eq!(
         front.player.player[0].items.weapon[0].id,
-        s[1].player.player[0].items.weapon[0].id
+        s[3].player.player[0].items.weapon[0].id
     );
-    assert_eq!(cash(left), 7_750);
+    assert_eq!(cash(left), 17_800);
     assert_eq!(
         left.player.player[0].items.sidekick[0],
-        s[9].player.player[0].items.sidekick[0]
+        s[11].player.player[0].items.sidekick[0]
     );
-    let level = &s[15];
+    let level = &s[17];
     assert_eq!(
         level.player.player[0].items, left.player.player[0].items,
         "kept items in level 1"
@@ -296,7 +303,7 @@ fn journey_new_game_shop() {
         cash(level) > cash(left),
         "shooting enemies in level 1 earns cash"
     );
-    assert_ne!(level.varz.cur_loc, s[14].varz.cur_loc);
+    assert_ne!(level.varz.cur_loc, s[16].varz.cur_loc);
 }
 
 /// Save to slot 1, quit to the title, load slot 1: the loaded game equals the
@@ -304,13 +311,13 @@ fn journey_new_game_shop() {
 #[test]
 fn journey_save_load() {
     let j = Journey::new("journey_save_load", "journey-save-load.ots");
-    let (frames, _) = j.trace("trace", None, 37_000);
+    let (frames, _) = j.trace("trace", None, 39_000);
     let s = j.snapshots(
         None,
         &[
             at(&frames, 15_000),
-            at(&frames, 26_000),
-            at(&frames, 36_000),
+            at(&frames, 27_500),
+            at(&frames, 37_500),
         ],
     );
     let (new, saved, loaded) = (&s[0], &s[1], &s[2]);
@@ -423,8 +430,8 @@ fn journey_arcade_2p() {
 #[test]
 fn journey_destruct() {
     let j = Journey::new("journey_destruct", "journey-destruct.ots");
-    let (frames, _) = j.trace("trace", None, 113_000);
-    let s = j.snapshots(None, &[at(&frames, 20_000), before(&frames, 113_000)]);
+    let (frames, _) = j.trace("trace", None, 155_200);
+    let s = j.snapshots(None, &[at(&frames, 20_000), before(&frames, 155_200)]);
     let (early, late) = (&s[0], &s[1]);
     let players = |s: &Snapshot| {
         let d = &s.destruct.destruct_player;
@@ -451,19 +458,20 @@ fn journey_jukebox() {
     assert!(!s[5].audio.music_stopped, "R restarts it");
 }
 
-/// The Data screen opens a datacube, then the second one.
+/// The Data screen opens a datacube, then the second and the fourth.
 #[test]
 fn journey_datacube() {
     use rustyrian_core::game_menu::{MENU_DATA_CUBE_SUB, MENU_DATA_CUBES, MENU_FULL_GAME};
     let j = Journey::new("journey_datacube", "journey-datacube.ots");
-    let (frames, _) = j.trace("trace", None, 27_000);
+    let (frames, _) = j.trace("trace", None, 33_000);
     let s = j.snapshots(
         None,
         &[
             at(&frames, 15_500),
             at(&frames, 17_000),
             at(&frames, 23_000),
-            at(&frames, 26_000),
+            at(&frames, 32_000),
+            at(&frames, 28_500),
         ],
     );
     let menu = |s: &Snapshot| {
@@ -486,6 +494,11 @@ fn journey_datacube() {
         menu(&s[2]),
         (i16::from(MENU_DATA_CUBE_SUB), 3),
         "reading cube 2"
+    );
+    assert_eq!(
+        menu(&s[4]),
+        (i16::from(MENU_DATA_CUBE_SUB), 5),
+        "reading cube 4"
     );
     assert_eq!(
         s[3].game_menu.cur_menu,
@@ -540,4 +553,98 @@ fn journey_pause() {
         s[6].config.processor_type + 1,
         "Detail Level raised in the in-game menu"
     );
+}
+
+/// Enemies in play whose data comes from T2K's second enemy bank (1001+).
+fn t2k_enemies(s: &Snapshot) -> usize {
+    (0..s.varz.enemy_avail.len())
+        .filter(|&i| s.varz.enemy_avail[i] != 1 && s.varz.enemy[i].enemytype > 1000)
+        .count()
+}
+
+/// Episode 5's first level fields T2K enemies, and the ship survives it to
+/// the boss.
+#[test]
+fn journey_episode5() {
+    let j = Journey::new("journey_episode5", "journey-episode5.ots");
+    let (frames, _) = j.trace("trace", None, 106_000);
+    let s = j.snapshots(
+        None,
+        &[
+            at(&frames, 40_000),
+            at(&frames, 70_000),
+            before(&frames, 106_000),
+        ],
+    );
+    for (k, s) in s.iter().enumerate() {
+        assert_eq!(s.episodes.episode_num, 5);
+        assert!(t2k_enemies(s) > 0, "checkpoint {k}: T2K enemies in play");
+    }
+    assert!(s[2].player.player[0].is_alive, "the ship reaches the boss");
+    assert_ne!(s[0].varz.cur_loc, s[2].varz.cur_loc, "the level scrolls");
+}
+
+/// A timed battle on Savara runs until its timer ends; the score (the cash)
+/// goes into the Savara table under the typed name.
+#[test]
+fn journey_timed_battle() {
+    let j = Journey::new("journey_timed_battle", "journey-timed-battle.ots");
+    let (frames, _) = j.trace("trace", None, 199_000);
+    let s = j.snapshots(None, &[at(&frames, 20_000), before(&frames, 192_000)]);
+    let (play, done) = (&s[0], &s[1]);
+    assert!(play.config.timed_battle_mode);
+    assert_eq!(play.config.time_battle_selection, 3, "Savara");
+    let first = &done.config.t2k_high_scores[2][0];
+    assert_eq!(
+        &first.player_name[..6],
+        b"PARITY",
+        "first in the Savara table"
+    );
+    assert_eq!(
+        i64::from(first.score),
+        cash(done),
+        "a timed battle scores its cash"
+    );
+    assert!(first.score > play.config.t2k_high_scores[2][0].score);
+}
+
+/// LIZARD and PRETZEL at the title start super arcade mode with ships 8 and 9.
+#[test]
+fn journey_super_arcade() {
+    let j = Journey::new("journey_super_arcade", "journey-super-arcade.ots");
+    let (frames, _) = j.trace("trace", None, 75_000);
+    let s = j.snapshots(None, &[at(&frames, 25_000), at(&frames, 65_000)]);
+    for (s, (mode, ship, episode)) in s.iter().zip([(8, 15, 1), (9, 17, 5)]) {
+        assert_eq!(s.config.super_arcade_mode, mode);
+        assert!(s.config.one_player_action);
+        assert_eq!(s.player.player[0].items.ship, ship);
+        assert_eq!(s.episodes.episode_num, episode);
+        assert!(s.player.player[0].is_alive);
+    }
+}
+
+/// The mouse buttons do what opentyrian.cfg maps them to: the right button
+/// toggles the rear mode, the left and middle ones fire.
+#[test]
+fn journey_mouse() {
+    let j = Journey::new("journey_mouse", "journey-mouse.ots");
+    let seed = repo().join("tests/scenarios/journey-mouse.userdir");
+    let (frames, _) = j.trace("trace", Some(&seed), 50_500);
+    let s = j.snapshots(
+        Some(&seed),
+        &[
+            at(&frames, 42_000),
+            at(&frames, 43_500),
+            at(&frames, 45_500),
+            before(&frames, 50_500),
+        ],
+    );
+    let mode = |s: &Snapshot| s.player.player[0].weapon_mode;
+    assert_ne!(
+        mode(&s[1]),
+        mode(&s[0]),
+        "the right button changes the rear mode"
+    );
+    assert_eq!(mode(&s[2]), mode(&s[0]), "and changes it back");
+    assert!(cash(&s[3]) > cash(&s[0]), "the buttons fire");
 }

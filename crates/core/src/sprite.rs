@@ -34,7 +34,7 @@ pub const WEAPON_SHAPES: usize = 6;
 pub const EXTRA_SHAPES: usize = 7;
 
 pub const SPRITE_TABLES_MAX: usize = 8;
-pub const SPRITES_PER_TABLE_MAX: usize = 151;
+pub const SPRITES_PER_TABLE_MAX: usize = 152;
 
 /// `Sprite`. `data` is the heap block upstream mallocs with `size` bytes
 /// (`None` is NULL).
@@ -96,6 +96,8 @@ pub struct State {
     pub sprite_sheet11: Sprite2Array,
     /// FKA shapesW2.
     pub sprite_sheet12: Sprite2Array,
+    /// FKA shapesT2k.
+    pub sprite_sheet_t2000: Sprite2Array,
 }
 
 impl Default for State {
@@ -115,6 +117,7 @@ impl Default for State {
             sprite_sheet10: Sprite2Array::default(),
             sprite_sheet11: Sprite2Array::default(),
             sprite_sheet12: Sprite2Array::default(),
+            sprite_sheet_t2000: Sprite2Array::default(),
         }
     }
 }
@@ -432,6 +435,7 @@ pub fn sprite2s<'a>(
         Sprite2Ref::SpriteSheet10 => &sprite.sprite_sheet10,
         Sprite2Ref::SpriteSheet11 => &sprite.sprite_sheet11,
         Sprite2Ref::SpriteSheet12 => &sprite.sprite_sheet12,
+        Sprite2Ref::SpriteSheetT2000 => &sprite.sprite_sheet_t2000,
         Sprite2Ref::ExtraShapes => &editship.extra_shapes,
     }
 }
@@ -449,6 +453,7 @@ pub fn sprite2s_mut(g: &mut Game, r: Sprite2Ref) -> &mut Sprite2Array {
         Sprite2Ref::SpriteSheet10 => &mut sprite.sprite_sheet10,
         Sprite2Ref::SpriteSheet11 => &mut sprite.sprite_sheet11,
         Sprite2Ref::SpriteSheet12 => &mut sprite.sprite_sheet12,
+        Sprite2Ref::SpriteSheetT2000 => &mut sprite.sprite_sheet_t2000,
         Sprite2Ref::ExtraShapes => &mut g.editship.extra_shapes,
     }
 }
@@ -876,7 +881,7 @@ pub fn blit_sprite2x2_filter_clip(
 
 #[doc(alias = "JE_loadMainShapeTables")]
 pub fn je_load_main_shape_tables(g: &mut Game, filename: &str) -> Flow {
-    const SHP_NUM: usize = 12;
+    const SHP_NUM: usize = 13;
 
     let mut file = file::data_file_open(g, filename, "rb");
     if file.error {
@@ -915,13 +920,14 @@ pub fn je_load_main_shape_tables(g: &mut Game, filename: &str) -> Flow {
     // every sheet by the file. Decreasing ones fail as a read past the end.
     if positions[7..].is_sorted() {
         // player shots, player ships, power-ups, coins and datacubes, more
-        // player shots
+        // player shots, tyrian 2000 ship sprites
         let sheets = [
             &mut g.sprite.sprite_sheet8,
             &mut g.sprite.sprite_sheet9,
             &mut g.sprite.sprite_sheet10,
             &mut g.sprite.sprite_sheet11,
             &mut g.sprite.sprite_sheet12,
+            &mut g.sprite.sprite_sheet_t2000,
         ];
         for (i, sheet) in (7..).zip(sheets) {
             sheet.size = (positions[i + 1] - positions[i]) as usize;
@@ -949,6 +955,7 @@ pub fn je_load_main_shape_tables(g: &mut Game, filename: &str) -> Flow {
         &s.sprite_sheet10,
         &s.sprite_sheet11,
         &s.sprite_sheet12,
+        &s.sprite_sheet_t2000,
     ];
     if !sheets.into_iter().all(sprite2s_valid) {
         return invalid_sheet(g, filename);

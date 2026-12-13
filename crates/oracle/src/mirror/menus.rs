@@ -21,6 +21,7 @@ impl Mirror for State {
             self.episode_name = from_c(global(&raw const b::episode_name));
             self.difficulty_name = from_c(global(&raw const b::difficulty_name));
             self.gameplay_name = from_c(global(&raw const b::gameplay_name));
+            self.timed_battle_name = from_c(global(&raw const b::timed_battle_name));
         }
     }
 
@@ -30,6 +31,7 @@ impl Mirror for State {
             *global_mut(&raw mut b::episode_name) = to_c(&self.episode_name);
             *global_mut(&raw mut b::difficulty_name) = to_c(&self.difficulty_name);
             *global_mut(&raw mut b::gameplay_name) = to_c(&self.gameplay_name);
+            *global_mut(&raw mut b::timed_battle_name) = to_c(&self.timed_battle_name);
         }
     }
 }

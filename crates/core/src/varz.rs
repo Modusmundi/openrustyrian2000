@@ -25,13 +25,14 @@ use crate::video::ScreenId;
 use crate::{config, joystick, loudness, mtrand, nortvars, shots, sprite, vga256d, video};
 use serde::{Deserialize, Serialize};
 
-pub const SA: usize = 7;
+pub const SA: usize = 9;
 pub const SA_NONE: u8 = 0;
 pub const SA_NORTSHIPZ: u8 = 7;
+pub const SA_LASTSHIP: u8 = 9;
 /// Only used for code entry.
-pub const SA_DESTRUCT: u8 = 8;
+pub const SA_DESTRUCT: u8 = 10;
 /// Only used for code entry.
-pub const SA_ENGAGE: u8 = 9;
+pub const SA_ENGAGE: u8 = 11;
 /// Only used in `pItems[P_SUPERARCADE]`.
 pub const SA_SUPERTYRIAN: u8 = 254;
 pub const SA_ARCADE: u8 = 255;
@@ -57,6 +58,7 @@ pub enum Sprite2Ref {
     SpriteSheet10,
     SpriteSheet11,
     SpriteSheet12,
+    SpriteSheetT2000,
     /// `&extraShapes` (`editship.c`).
     ExtraShapes,
 }
@@ -310,13 +312,13 @@ pub struct SuperpixelType {
 }
 
 /// `SANextShip`.
-pub const SA_NEXT_SHIP: [u8; SA + 2] = [3, 9, 6, 2, 5, 1, 4, 3, 7];
+pub const SA_NEXT_SHIP: [u8; SA + 2] = [3, 8, 6, 2, 5, 1, 4, 10, 9, 7, 3];
 /// `SASpecialWeapon`.
-pub const SA_SPECIAL_WEAPON: [u16; SA] = [7, 8, 9, 10, 11, 12, 13];
+pub const SA_SPECIAL_WEAPON: [u16; SA] = [7, 8, 9, 10, 11, 12, 13, 48, 47];
 /// `SASpecialWeaponB`.
-pub const SA_SPECIAL_WEAPON_B: [u16; SA] = [37, 6, 15, 40, 16, 14, 41];
+pub const SA_SPECIAL_WEAPON_B: [u16; SA] = [37, 6, 15, 40, 16, 14, 41, 48, 47];
 /// `SAShip`.
-pub const SA_SHIP: [u8; SA] = [3, 1, 5, 10, 2, 11, 12];
+pub const SA_SHIP: [u8; SA] = [3, 1, 5, 10, 2, 11, 12, 15, 17];
 /// `SAWeapon`.
 pub const SA_WEAPON: [[u16; 5]; SA] = [
     [9, 31, 32, 33, 34],
@@ -326,11 +328,14 @@ pub const SA_WEAPON: [[u16; 5]; SA] = [
     [23, 35, 25, 14, 6],
     [2, 5, 21, 4, 7],
     [40, 38, 37, 41, 36],
+    [47, 45, 19, 33, 19],
+    [44, 26, 46, 26, 1],
 ];
 /// `specialArcadeWeapon`.
 pub const SPECIAL_ARCADE_WEAPON: [u8; PORT_NUM] = [
     17, 17, 18, 0, 0, 0, 10, 0, 0, 0, 0, 0, 44, 0, 10, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, //
-    0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, //
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 /// `optionSelect`.
 pub const OPTION_SELECT: [[[u8; 2]; 3]; 16] = [
@@ -428,7 +433,7 @@ pub const SHIP_COMBOS_B: [u8; 21] = [
 /// `superTyrianSpecials`.
 pub const SUPER_TYRIAN_SPECIALS: [u8; 4] = [1, 2, 4, 5];
 /// `shipCombos` (the last row is a dummy entry).
-pub const SHIP_COMBOS: [[u8; 3]; 14] = [
+pub const SHIP_COMBOS: [[u8; 3]; 19] = [
     [5, 4, 7],
     [1, 2, 0],
     [14, 4, 0],
@@ -442,6 +447,11 @@ pub const SHIP_COMBOS: [[u8; 3]; 14] = [
     [7, 16, 17],
     [2, 11, 12],
     [3, 8, 10],
+    [0, 0, 0],
+    [1, 0, 0],
+    [4, 0, 0],
+    [5, 9, 2],
+    [0, 0, 0],
     [0, 0, 0],
 ];
 /// `shadowYDist`.
@@ -761,6 +771,12 @@ pub fn je_tyrian_halt(g: &mut Game, code: u8) -> Flow {
         g.platform
             .log("You now have permission to borrow my ship on your next mission.");
         g.platform.log("");
+        g.platform
+            .log("Also, you might want to try out the YESXMAS parameter in Dos.");
+        g.platform.log("  Type: File0001 YESXMAS");
+        g.platform.log("");
+        g.platform.log(" Press a Key to Quit");
+        g.platform.log("");
     }
 
     Err(Halt {
@@ -824,7 +840,13 @@ fn seg(g: &Game) -> ScreenId {
 
 #[doc(alias = "JE_getShipInfo")]
 pub fn je_get_ship_info(g: &mut Game) {
-    g.varz.ship_gr_ptr = Some(Sprite2Ref::SpriteSheet9);
+    g.varz.ship_gr_ptr = Some(
+        if ship(g, g.player.player[0].items.ship).shipgraphic > 500 {
+            Sprite2Ref::SpriteSheetT2000
+        } else {
+            Sprite2Ref::SpriteSheet9
+        },
+    );
     g.varz.ship_gr2ptr = Some(Sprite2Ref::SpriteSheet9);
 
     g.config.power_add = u32::from(power_sys(g, g.player.player[0].items.generator).power);
@@ -838,7 +860,10 @@ pub fn je_get_ship_info(g: &mut Game) {
         g.varz.ship_gr_ptr = ptr;
         g.player.player[0].armor = u32::from(extra_ship(g, usize::from(base) + 7));
     } else {
-        g.varz.ship_gr = ship(g, ship0).shipgraphic;
+        let t2000 = g.varz.ship_gr_ptr == Some(Sprite2Ref::SpriteSheetT2000);
+        g.varz.ship_gr = ship(g, ship0)
+            .shipgraphic
+            .wrapping_sub(if t2000 { 500 } else { 0 });
         g.player.player[0].armor = u32::from(ship(g, ship0).dmg);
     }
 
@@ -1392,7 +1417,7 @@ pub fn je_do_special_shot(g: &mut Game, player_num: u8, p: usize) {
 }
 
 /// `explosion_data[type]`: sprite and time to live of each explosion type.
-const EXPLOSION_DATA: [(u16, u8); 53] = [
+const EXPLOSION_DATA: [(u16, u8); 54] = [
     (144, 7),
     (120, 12),
     (190, 12),
@@ -1446,6 +1471,7 @@ const EXPLOSION_DATA: [(u16, u8); 53] = [
     (246, 14),
     (227, 14),
     (265, 14),
+    (96, 3),
 ];
 
 /// `JE_setupExplosion(x, y, deltaY, type, fixedPosition, followPlayer)`:
@@ -1470,7 +1496,7 @@ pub fn je_setup_explosion(
                 if t == 6 {
                     ey = ey.wrapping_add(12);
                     ex = ex.wrapping_add(2);
-                } else if t == 98 {
+                } else if t == 98 || t == 198 {
                     t = 6;
                 }
                 let Some(&(sprite, ttl)) =
@@ -1569,7 +1595,9 @@ pub fn je_player_damage(g: &mut Game, temp: u8, p: usize) -> u8 {
                 pl.armor = 0;
 
                 if pl.is_alive && !g.config.you_are_cheating {
-                    g.varz.level_timer = false;
+                    if !g.config.timed_battle_mode {
+                        g.varz.level_timer = false;
+                    }
                     pl.is_alive = false;
                     pl.exploding_ticks = 60;
                     g.varz.level_end = 40;

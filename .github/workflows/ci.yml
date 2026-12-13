@@ -128,7 +128,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data
-          key: tyrian21-7790d09a2a3addcd33c66ef063d5900eb81cc9c342f4807eb8356364dd1d9277
+          key: tyrian2000-348bc76e73514e452279b8730cf217daf0f70a282f07b6b94af653d87e921667
       - run: cargo xtask fetch-data
       - run: cargo xtask fixtures
       - run: cargo nextest run -p rustyrian-oracle --no-fail-fast
@@ -184,7 +184,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data
-          key: tyrian21-7790d09a2a3addcd33c66ef063d5900eb81cc9c342f4807eb8356364dd1d9277
+          key: tyrian2000-348bc76e73514e452279b8730cf217daf0f70a282f07b6b94af653d87e921667
       - run: cargo xtask fetch-data
       - run: cargo build --release -p openrustyrian2000
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -12,3 +12,4 @@ void *ot_sv_sprite_spriteSheet9(void) { return (void *)&spriteSheet9; }
 void *ot_sv_sprite_spriteSheet10(void) { return (void *)&spriteSheet10; }
 void *ot_sv_sprite_spriteSheet11(void) { return (void *)&spriteSheet11; }
 void *ot_sv_sprite_spriteSheet12(void) { return (void *)&spriteSheet12; }
+void *ot_sv_sprite_spriteSheetT2000(void) { return (void *)&spriteSheetT2000; }

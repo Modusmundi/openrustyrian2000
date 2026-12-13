@@ -133,7 +133,7 @@ fn wait_for_key_not_scroll_lock(g: &mut Game) -> Flow {
 }
 
 #[doc(alias = "newSuperTyrianGame")]
-pub fn new_super_tyrian_game(g: &mut Game) -> Flow {
+pub fn new_super_tyrian_game(g: &mut Game) -> Flow<bool> {
     // SuperTyrian
 
     g.config.initial_difficulty = if g.keyboard.keysactive[usize::from(SDL_SCANCODE_SCROLLLOCK)] {
@@ -144,28 +144,21 @@ pub fn new_super_tyrian_game(g: &mut Game) -> Flow {
 
     let vga = g.video.vga_screen_id();
     crate::video::je_clr256(g, vga);
-    let out = |g: &mut Game, y: i32, s: &str| {
-        crate::fonthand::je_out_text(g, vga, 10, y, s.as_bytes(), 15, 4);
+    let out = |g: &mut Game, y: i32, i: usize| {
+        let s = g.helptext.super_tyrian_text[i];
+        crate::fonthand::je_out_text(g, vga, 10, y, c_str(&s), 15, 4);
     };
-    out(g, 10, "Cheat codes have been disabled.");
+    out(g, 10, 0);
     if g.config.initial_difficulty == DIFFICULTY_ZINGLON {
-        out(g, 20, "Difficulty level has been set to Lord of Game.");
+        out(g, 20, 1);
     } else {
-        out(g, 20, "Difficulty level has been set to Suicide.");
+        out(g, 20, 2);
     }
-    out(
-        g,
-        30,
-        "It is imperative that you discover the special codes.",
-    );
+    out(g, 30, 3);
     if g.config.initial_difficulty == DIFFICULTY_ZINGLON {
-        out(
-            g,
-            40,
-            "(Next time, for an easier challenge hold down SCROLL LOCK.)",
-        );
+        out(g, 40, 4);
     }
-    out(g, 60, "Prepare to play...");
+    out(g, 60, 5);
 
     // snprintf(buf, 10 + 1 + 15 + 1, "%s %s", miscTextB[4], pName[0])
     let mut buf = [0u8; 10 + 1 + 15 + 1];
@@ -181,7 +174,7 @@ pub fn new_super_tyrian_game(g: &mut Game) -> Flow {
     crate::fonthand::je_d_string(g, vga, x, 110, &buf, FONT_SHAPES as u32);
 
     crate::loudness::play_song(g, 16)?;
-    crate::nortsong::je_play_sample_num(g, crate::sndmast::V_DANGER);
+    crate::nortsong::je_play_sample_num(g, crate::sndmast::V_GOOD_LUCK);
 
     crate::video::je_show_vga(g);
     let colors = g.palette.colors;
@@ -189,20 +182,28 @@ pub fn new_super_tyrian_game(g: &mut Game) -> Flow {
 
     wait_for_key_not_scroll_lock(g)?;
 
-    crate::episodes::je_init_episode(g, 1)?;
-    g.params.constant_die = false;
-    g.config.super_tyrian = true;
-    g.config.one_player_action = true;
-    g.varz.game_loaded = true;
-    g.config.difficulty_level = g.config.initial_difficulty;
+    crate::palette::fade_black(g, 1)?;
+    if crate::menus::episode_select(g)? {
+        // T2000 let you choose the starting episode
+        g.params.constant_die = false;
+        g.config.super_tyrian = true;
+        g.config.one_player_action = true;
+        g.config.timed_battle_mode = false;
+        g.varz.game_loaded = true;
+        g.config.difficulty_level = g.config.initial_difficulty;
 
-    let p = &mut g.player.player[0];
-    p.cash = 0;
+        let p = &mut g.player.player[0];
+        p.cash = 0;
 
-    p.items.ship = 13; // The Stalker 21.126
-    p.items.weapon[crate::player::FRONT_WEAPON].id = 39; // Atomic RailGun
+        p.items.ship = 13; // The Stalker 21.126
+        p.items.weapon[crate::player::FRONT_WEAPON].id = 39; // Atomic RailGun
 
-    crate::palette::fade_black(g, 10)
+        crate::palette::fade_black(g, 10)?;
+        Ok(true)
+    } else {
+        crate::loudness::play_song(g, u32::from(crate::musmast::SONG_TITLE))?;
+        Ok(false)
+    }
 }
 
 pub fn intro_logos(g: &mut Game) -> Flow {
@@ -676,6 +677,11 @@ fn draw_one_enemy(g: &mut Game, enemy_offset: i32, i: usize) {
     if e.launchtype == 0 {
         return;
     }
+    // R10 (D-UB-TYRIAN2-5): a second-bank enemy launches its raw `elaunchtype`;
+    // one past `enemyDat` (damaged item data) launches nothing.
+    if usize::from(e.launchtype) > crate::lvlmast::ENEMY_NUM {
+        return;
+    }
 
     g.varz.temp_w = e.launchtype;
     let (launchspecial, linknum) = (e.launchspecial, e.linknum);
@@ -828,8 +834,15 @@ pub fn je_make_enemy(
 
     enemy.launchfreq = dat.elaunchfreq;
     enemy.launchwait = dat.elaunchfreq;
-    enemy.launchtype = dat.elaunchtype % 1000;
-    enemy.launchspecial = (dat.elaunchtype / 1000) as u8;
+
+    // T2000 ... Account for the second enemy bank only if we're creating something from it
+    if e_dat_i > 1000 {
+        enemy.launchtype = dat.elaunchtype;
+        enemy.launchspecial = 0;
+    } else {
+        enemy.launchtype = dat.elaunchtype % 1000;
+        enemy.launchspecial = (dat.elaunchtype / 1000) as u8;
+    }
 
     enemy.xaccel = dat.xaccel as u8;
     enemy.yaccel = dat.yaccel as u8;
@@ -1019,6 +1032,14 @@ pub fn je_create_new_event_enemy(
 
     let slot = (g.varz.b - 1) as usize;
     g.varz.enemy_avail[slot] = je_make_enemy(g, slot, g.varz.temp_w, unique_shape_table_i) as u8;
+
+    // When T2000 gives an X position of -200, what it actually wants is a random X position...
+    let loc = usize::from(g.varz.event_loc) - 1;
+    if g.tyrian2.event_rec[loc].eventdat2 == -200 {
+        // Ranged 24 - 231
+        g.tyrian2.event_rec[loc].eventdat2 = (mt_rand(g) % 208 + 24) as i16;
+    }
+    let ev = g.tyrian2.event_rec[loc];
 
     let bk = &g.backgrnd;
     let (map_x, map_x3) = (i32::from(bk.map_x), i32::from(bk.map_x3));
@@ -1259,14 +1280,23 @@ pub fn draw_boss_bar(g: &mut Game) {
             155
         };
 
-        je_bar_x(g, (x - 25) as u16, 7, (x + 25) as u16, 12, 115);
+        let y: u32 = if g.varz.level_timer { 15 } else { 7 };
+
+        je_bar_x(
+            g,
+            (x - 25) as u16,
+            y as u16,
+            (x + 25) as u16,
+            (y + 5) as u16,
+            115,
+        );
         let bar = g.tyrian2.boss_bar[b];
         je_bar_x(
             g,
             (x - u32::from(bar.armor) / 10) as u16,
-            7,
+            y as u16,
             (x + (u32::from(bar.armor) + 5) / 10) as u16,
-            12,
+            (y + 5) as u16,
             118u8.wrapping_add(bar.color),
         );
 
@@ -1392,7 +1422,8 @@ pub fn je_event_system(g: &mut Game) -> Flow {
             b.back_move3 = 1;
         }
 
-        4 => {
+        // 4: Map stop. 83: T2000: Also a map stop.
+        4 | 83 => {
             g.varz.stop_backgrounds = true;
             match ev.eventdat {
                 0 | 1 => g.varz.stop_background_num = 1,
@@ -1887,6 +1918,42 @@ pub fn je_event_system(g: &mut Game) -> Flow {
 
         57 => g.varz.super_enemy254_jump = ev.eventdat as u16,
 
+        58 => {
+            // Set enemy launch
+            // This implementation comes from ArcTyr, and may not be 100% accurate to Tyrian 2000
+            for e in g.varz.enemy.iter_mut() {
+                if ev.eventdat4 == 99 || e.linknum == ev.eventdat4 {
+                    e.launchtype = ev.eventdat as u16;
+                }
+            }
+            g.varz.temp = 100;
+        }
+
+        // 59: Replace enemy. 68: random explosions got moved to event 99 in T2000.
+        59 | 68 => {
+            // This implementation comes from ArcTyr, and may not be 100% accurate to Tyrian 2000
+            let e_dat_i = ev.eventdat as u16;
+
+            for temp in 0..100usize {
+                g.varz.temp = temp as u8;
+                if !(ev.eventdat4 == 0 || g.varz.enemy[temp].linknum == ev.eventdat4) {
+                    continue;
+                }
+
+                let enemy_offset = (temp - temp % 25) as i32;
+                g.varz.b = je_new_enemy(g, enemy_offset, e_dat_i, 0);
+                if g.varz.b != 0 {
+                    let (ex, ey) = (g.varz.enemy[temp].ex, g.varz.enemy[temp].ey);
+                    let e = &mut g.varz.enemy[(g.varz.b - 1) as usize];
+                    e.ex = ex;
+                    e.ey = ey;
+                }
+
+                g.varz.enemy_avail[temp] = 1;
+            }
+            g.varz.temp = 100;
+        }
+
         60 => {
             // Assign Special Enemy
             for e in g.varz.enemy.iter_mut() {
@@ -1944,8 +2011,6 @@ pub fn je_event_system(g: &mut Game) -> Flow {
             g.varz.level_timer_countdown = (i32::from(ev.eventdat3) * 100) as u16;
             g.varz.level_timer_jump_to = ev.eventdat2 as u16;
         }
-
-        68 => g.varz.random_explosions = ev.eventdat == 1,
 
         69 => {
             for p in g.player.player.iter_mut() {
@@ -2102,6 +2167,29 @@ pub fn je_event_system(g: &mut Game) -> Flow {
             c.shot_repeat[crate::config::SHOT_SPECIAL2] = 0;
         }
 
+        84 => {
+            // timed battle level timer (a copy of event 67)
+            if g.config.timed_battle_mode {
+                g.varz.level_timer = ev.eventdat == 1;
+                g.varz.level_timer_countdown = (i32::from(ev.eventdat3) * 100) as u16;
+                g.varz.level_timer_jump_to = ev.eventdat2 as u16;
+            }
+        }
+
+        85 => {
+            // timed battle enemy from other enemies
+            if g.config.timed_battle_mode {
+                for e in g.varz.enemy.iter_mut() {
+                    if e.linknum == ev.eventdat4 {
+                        e.enemydie = ev.eventdat as u16;
+                    }
+                }
+                g.varz.temp = 100;
+            }
+        }
+
+        99 => g.varz.random_explosions = ev.eventdat == 1,
+
         _ => {
             let message = format!(
                 "Event {:05} {} has invalid type.",
@@ -2249,7 +2337,12 @@ fn copy_screen(g: &mut Game, src: ScreenId, dst: ScreenId) {
 #[doc(alias = "newGame")]
 pub fn new_game(g: &mut Game) -> Flow<bool> {
     if crate::menus::gameplay_select(g)? {
-        if crate::menus::episode_select(g)? && crate::menus::difficulty_select(g)? {
+        if g.config.timed_battle_mode {
+            g.config.one_player_action = true;
+            if crate::menus::timed_battle_select(g)? && crate::menus::difficulty_select(g)? {
+                g.varz.game_loaded = true;
+            }
+        } else if crate::menus::episode_select(g)? && crate::menus::difficulty_select(g)? {
             g.varz.game_loaded = true;
         }
 
@@ -2275,7 +2368,7 @@ pub fn new_game(g: &mut Game) -> Flow<bool> {
             p[0].cash = 1_000_000;
         } else if g.varz.game_loaded {
             // allows player to smuggle arcade/super-arcade ships into full game
-            const INITIAL_CASH: [u64; 4] = [10000, 15000, 20000, 30000];
+            const INITIAL_CASH: [u64; 5] = [10000, 15000, 20000, 30000, 20000];
 
             let episode = usize::from(g.episodes.episode_num);
             debug_assert!((1..=INITIAL_CASH.len()).contains(&episode));
@@ -2304,7 +2397,10 @@ pub fn new_super_arcade_game(g: &mut Game, i: u32) -> Flow<bool> {
         let x = crate::fonthand::je_font_center(g, &name, small);
         crate::fonthand::je_d_string(g, vga, x, 100, &name, small);
         g.varz.temp_w = g.episodes.ships[usize::from(g.player.player[0].items.ship)].shipgraphic;
-        if g.varz.temp_w != 1 {
+        if g.varz.temp_w > 500 {
+            let w = u32::from(g.varz.temp_w) - 500;
+            crate::sprite::blit_sprite2x2(g, vga, 148, 70, Sprite2Ref::SpriteSheetT2000, w);
+        } else if g.varz.temp_w != 1 {
             let w = u32::from(g.varz.temp_w);
             crate::sprite::blit_sprite2x2(g, vga, 148, 70, Sprite2Ref::SpriteSheet9, w);
         }
@@ -2319,6 +2415,7 @@ pub fn new_super_arcade_game(g: &mut Game, i: u32) -> Flow<bool> {
         c.two_player_mode = false;
         c.one_player_action = true;
         c.super_arcade_mode = (i + 1) as u8;
+        c.timed_battle_mode = false;
         g.varz.game_loaded = true;
         c.difficulty_level = c.difficulty_level.wrapping_add(1);
         c.initial_difficulty = c.difficulty_level;
@@ -2360,12 +2457,6 @@ pub fn title_screen(g: &mut Game) -> Flow<bool> {
     const MENU_ITEM_DEMO: usize = 5;
     const MENU_ITEM_QUIT: usize = 6;
 
-    // override "Ordering Info"
-    let item = &mut g.helptext.menu_text[4];
-    let n = b"Setup".len().min(item.len() - 1);
-    item[..n].copy_from_slice(&b"Setup"[..n]);
-    item[n] = 0;
-
     if g.sprite.shop_sprite_sheet.data.is_none() {
         // need mouse pointer sprites
         crate::sprite::je_load_comp_shapes(g, Sprite2Ref::ShopSpriteSheet, b'1')?;
@@ -2403,27 +2494,31 @@ pub fn title_screen(g: &mut Game) -> Flow<bool> {
                 copy_screen(g, vga, vga2);
 
                 crate::sprite::blit_sprite(g, seg, 11, 62, planet, 146); // tyrian logo
+                crate::sprite::blit_sprite(g, seg, 155, 41, planet, 151); // 2000(tm)
 
                 let colors = g.palette.colors;
                 crate::palette::fade_palette(g, &colors, 10, 0, 255 - 16)?;
 
-                let mut y = 60;
+                let (mut y, mut y2k) = (60, 45);
                 while y >= 4 {
                     crate::nortsong::set_frame_count(g, 2);
 
                     copy_screen(g, vga2, vga);
 
                     crate::sprite::blit_sprite(g, seg, 11, y, planet, 146); // tyrian logo
+                    crate::sprite::blit_sprite(g, seg, 155, y2k, planet, 151); // 2000(tm)
 
                     crate::video::je_show_vga(g);
 
                     crate::keyboard::wait_until_elapsed(g)?;
                     y -= 2;
+                    y2k += 1;
                 }
 
                 g.varz.move_tyrian_logo_up = false;
             } else {
                 crate::sprite::blit_sprite(g, seg, 11, 4, planet, 146); // tyrian logo
+                crate::sprite::blit_sprite(g, seg, 155, 73, planet, 151); // 2000(tm)
 
                 let colors = g.palette.colors;
                 crate::palette::fade_palette(g, &colors, 10, 0, 255 - 16)?;
@@ -2592,7 +2687,7 @@ pub fn title_screen(g: &mut Game) -> Flow<bool> {
                         g.varz.load_destruct = true;
                         return Ok(true);
                     } else if i + 1 == usize::from(crate::varz::SA_ENGAGE) {
-                        crate::nortsong::je_play_sample_num(g, crate::sndmast::V_DATA_CUBE);
+                        crate::nortsong::je_play_sample_num(g, crate::sndmast::V_DANGER);
 
                         je_whoa(g)?;
                         let black = crate::palette::Color {
@@ -2603,8 +2698,11 @@ pub fn title_screen(g: &mut Game) -> Flow<bool> {
                         };
                         crate::palette::set_colors(g, black, 0, 255);
 
-                        new_super_tyrian_game(g)?;
-                        return Ok(true);
+                        if new_super_tyrian_game(g)? {
+                            return Ok(true);
+                        }
+
+                        restart = true;
                     } else {
                         crate::palette::fade_black(g, 10)?;
 
@@ -2732,11 +2830,12 @@ fn level_events_valid(g: &Game) -> bool {
                         && bank(i16::from(ev.eventdat3))
                         && usize::from(ev.eventdat4) <= SHAPE_BANKS
                 }
-                6 | 7 | 10 | 15 | 17 | 18 | 23 | 32 | 56 => enemy(ev.eventdat as u16),
+                6 | 7 | 10 | 15 | 17 | 18 | 23 | 32 | 56 | 59 | 68 => enemy(ev.eventdat as u16),
+                58 => enemy(ev.eventdat as u16),
                 12 => (ev.eventdat as u16).checked_add(3).is_some_and(enemy),
                 33 | 45 => enemy(ev.eventdat as u16),
                 38 | 54 | 57 | 70 | 71 => jump(ev.eventdat),
-                67 => jump(ev.eventdat2),
+                67 | 84 => jump(ev.eventdat2),
                 61 => (1..=10).contains(&ev.eventdat) && skip(i, i32::from(ev.eventdat3)),
                 62 => usize::from(ev.eventdat as u8) <= crate::sndmast::SOUND_COUNT,
                 64 => (1..=9).contains(&ev.eventdat),
@@ -3146,6 +3245,20 @@ fn script_command(g: &mut Game, episode_file: &mut File, s: &mut [u8; 256]) -> F
             crate::loudness::play_song(g, (i32::from(g.varz.temp) - 1) as u32)?;
         }
 
+        b'T' if g.config.timed_battle_mode => {
+            // ]T[ 43 44 45 46 47 -- Episode 1
+            // ]T[ 03 03 04 05 06 -- Episode 5
+            let at = usize::from(g.config.time_battle_selection) * 3;
+            g.config.main_level = atoi_at(s, at) as u8;
+            g.mainint.jump_section = true;
+        }
+
+        b'q' if g.config.timed_battle_mode => {
+            crate::mainint::je_high_score_check(g)?;
+            g.config.main_level = 0;
+            return Ok(Script::Return);
+        }
+
         _ => {}
     }
     Ok(Script::Continue)
@@ -3256,7 +3369,10 @@ fn end_of_episode(g: &mut Game, episode_file: &mut File, s: &mut [u8; 256]) -> F
                 let x = crate::fonthand::je_font_center(g, buffer.as_bytes(), font);
                 crate::fonthand::je_d_string(g, vga, x, 100, buffer.as_bytes(), font);
 
-                let buffer = format!("Or play... {}", text(&g.helptext.special_name[7]));
+                let buffer = format!(
+                    "Or play... {}",
+                    text(&g.helptext.special_name[usize::from(crate::varz::SA_DESTRUCT) - 1])
+                );
                 crate::fonthand::je_d_string(g, vga, 80, 180, buffer.as_bytes(), small);
             } else {
                 let title = g.helptext.super_ships[0];
@@ -3654,7 +3770,7 @@ pub fn je_main(g: &mut Game) -> Flow {
 }
 
 /// `start_level`: finishes the level that ended. Returns true when `JE_main`
-/// returns (a demo ended).
+/// returns (a demo ended, or a timed battle was lost).
 fn main_start_level(g: &mut Game) -> Flow<bool> {
     crate::keyboard::keyboard_clear_input(g);
     crate::keyboard::mouse_clear_input(g);
@@ -3678,6 +3794,7 @@ fn main_start_level(g: &mut Game) -> Flow<bool> {
     if g.demo.play_demo {
         crate::demo::end_play_demo(g);
 
+        g.varz.move_tyrian_logo_up = true;
         crate::loudness::stop_song(g);
         crate::palette::fade_black(g, 10)?;
     } else if g.demo.record_demo {
@@ -3700,6 +3817,11 @@ fn main_start_level(g: &mut Game) -> Flow<bool> {
         } else {
             crate::loudness::fade_song(g);
             crate::palette::fade_black(g, 10)?;
+
+            if g.config.timed_battle_mode {
+                g.config.main_level = 0;
+                return Ok(true);
+            }
 
             crate::config::je_load_game(g, if g.config.two_player_mode { 22 } else { 11 })?;
             if g.varz.do_not_save_backup {
@@ -3942,7 +4064,7 @@ fn main_start_level_first(g: &mut Game) -> Flow<bool> {
     crate::loudness::set_volume(g, music as u8, fx as u8);
 
     // Save backup game
-    if !g.demo.play_demo && !g.varz.do_not_save_backup {
+    if !g.demo.play_demo && !g.varz.do_not_save_backup && !g.config.timed_battle_mode {
         g.varz.temp = if g.config.two_player_mode { 22 } else { 11 };
         let slot = g.varz.temp;
         crate::config::je_save_game(g, slot, b"LAST LEVEL    ");
@@ -5402,7 +5524,9 @@ fn level_timer_tick(g: &mut Game) {
     }
 
     let count = g.varz.level_timer_countdown;
-    if count > 200 {
+    if g.config.timed_battle_mode {
+        // No-op; play no sound effects
+    } else if count > 200 {
         if count.is_multiple_of(100) {
             g.varz.sound_queue[7] = crate::sndmast::S_WARNING;
         }
@@ -5418,7 +5542,7 @@ fn level_timer_tick(g: &mut Game) {
     let text = g.helptext.misc_text[66];
     let shade = crate::fonthand::FULL_SHADE;
     crate::fonthand::je_text_shade(g, vga, 140, 6, &text, 7, i32::from((count % 20) / 3), shade);
-    let buffer = format!("{:.1}", f32::from(count) / 100.0f32);
+    let buffer = format!("{}.{}", count / 100, (count / 10) % 10);
     crate::fonthand::je_d_string(
         g,
         vga,

@@ -369,20 +369,21 @@ fn main_sdl_init_failure_matches() {
 /// freeware files are present, so `findDataFiles` succeeds.
 #[test]
 fn main_old_data_versions_match() {
-    for (version, name) in [(11u16, "v10"), (13, "t2000")] {
+    // v1.0/v1.1 data is rejected; Tyrian 2000's version (13) is accepted, so
+    // its two-byte `tyrian.shp` fails later, in `JE_loadMainShapeTables`.
+    for (version, name, end) in [
+        (11u16, "v10", MainEnd::Returned(1)),
+        (13, "t2000", MainEnd::Exited(1)),
+    ] {
         let dir = data_without("tyrian.shp");
         std::fs::write(dir.join("tyrian.shp"), version.to_le_bytes()).expect("write");
         let arg = format!("--data={}", dir.display());
-        assert_eq!(
-            run_main(&["opentyrian", &arg], "ots 1\n"),
-            MainEnd::Returned(1),
-            "{name}"
-        );
+        assert_eq!(run_main(&["opentyrian", &arg], "ots 1\n"), end, "{name}");
     }
 }
 
-/// `--no-sound`, `--record` and `--xmas` (Christmas data missing from the
-/// freeware set), then logos, title and quit.
+/// `--no-sound`, `--record` and `--xmas` (`override_xmas` skips the
+/// Christmas prompt), then logos, title and quit.
 #[test]
 fn main_options_logos_title_quit_match() {
     let data = net_support::data_dir();
@@ -427,4 +428,59 @@ fn main_network_init_failure_matches() {
         &quit_script(),
     );
     assert_eq!(end, MainEnd::Exited(0));
+}
+
+/// The message boxes a Rust-only run of `main` on `argv` shows, with
+/// `XDG_CONFIG_HOME` set to `xdg` and no base path.
+fn rust_main_message_boxes(argv: &[&str], xdg: &std::path::Path) -> (i32, Vec<String>) {
+    use rustyrian_harness::trace::Arg;
+    use rustyrian_harness::{CallLog, FakeConfig, FakePlatform, InstrumentConfig, Instrumented};
+    // SAFETY: tests run one per process, on one thread.
+    unsafe { std::env::set_var("XDG_CONFIG_HOME", xdg) };
+    let log = CallLog::default();
+    let mut s = Instrumented::new(
+        FakePlatform::new(FakeConfig::default()),
+        InstrumentConfig::default(),
+    )
+    .expect("session");
+    s.recorder.log = Some(log.clone());
+    let mut g = rustyrian_core::Game::new(Box::new(s));
+    let args: Vec<String> = argv.iter().map(|a| (*a).to_owned()).collect();
+    let code = opentyr::main(&mut g, &args).expect("returns");
+    let boxes = log
+        .take()
+        .into_iter()
+        .filter(|c| c.name == "SDL_ShowSimpleMessageBox")
+        .map(|c| match &c.args[2] {
+            Arg::Str(s) => s.clone(),
+            other => panic!("message {other:?}"),
+        })
+        .collect();
+    (code, boxes)
+}
+
+/// D-PRODUCT-3 (Rust only): with no data anywhere, upstream's message is
+/// followed by the download URL and the user data directory; with `--data`,
+/// upstream's message alone.
+#[test]
+fn main_missing_data_names_the_download_and_user_data_dir() {
+    let dir = std::env::temp_dir().join(format!("rustyrian-hint-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let not_found = "The Tyrian data files were not found.  OpenTyrian2000 requires the Tyrian 2000 data files.\n";
+    let (code, boxes) = rust_main_message_boxes(&["opentyrian"], &dir);
+    assert_eq!(code, 1);
+    assert_eq!(
+        boxes,
+        [
+            not_found.to_owned(),
+            format!(
+                "Download https://www.camanis.net/tyrian/tyrian2000.zip and extract its files into {}/openrustyrian2000/data\n",
+                dir.display()
+            ),
+        ]
+    );
+    let arg = format!("--data={}", dir.display());
+    let (code, boxes) = rust_main_message_boxes(&["opentyrian", &arg], &dir);
+    assert_eq!(code, 1);
+    assert_eq!(boxes, [not_found.to_owned()]);
 }

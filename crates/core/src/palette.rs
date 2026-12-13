@@ -26,7 +26,7 @@ pub struct Color {
 pub type Palette = [Color; 256];
 
 /// Number of entries of `palettes`.
-pub const PALETTES_MAX: usize = 23;
+pub const PALETTES_MAX: usize = 24;
 
 /// Mutable globals of this module (rule R3).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -56,7 +56,7 @@ pub struct State {
     pub level_warning_lines: u8,
     /// `[1..10] of string [60]`.
     #[serde(with = "crate::serde_big::d2")]
-    pub level_warning_text: [[u8; 61]; 10],
+    pub level_warning_text: [[u8; 61]; 12],
     pub warning_red: bool,
     pub warning_sound_delay: u8,
     pub armor_ship_delay: u16,
@@ -71,7 +71,7 @@ impl Default for State {
             text_glow_brightness: 6,
             level_warning_display: false,
             level_warning_lines: 0,
-            level_warning_text: [[0; 61]; 10],
+            level_warning_text: [[0; 61]; 12],
             warning_red: false,
             warning_sound_delay: 0,
             armor_ship_delay: 0,

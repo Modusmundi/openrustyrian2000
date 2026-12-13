@@ -70,7 +70,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State {
-            opentyrian_str: b"OpenTyrian".to_vec(),
+            opentyrian_str: b"OpenTyrian2000".to_vec(),
             opentyrian_version: OPENTYRIAN_VERSION.as_bytes().to_vec(),
             atexit: Vec::new(),
         }
@@ -934,6 +934,25 @@ fn change_volume(g: &mut Game, music_delta: i32, sample_delta: i32) {
     g.nortsong.fx_volume = sample;
 }
 
+/// Where the release archives' get-data scripts download the data from.
+pub const DATA_DOWNLOAD_URL: &str = "https://www.camanis.net/tyrian/tyrian2000.zip";
+
+/// D-PRODUCT-3's line after "data files were not found": the download URL
+/// and the user data directory (`file::user_data_dir_path`).
+pub fn data_download_hint(g: &Game) -> String {
+    match crate::file::user_data_dir_path(g) {
+        Some(dir) => {
+            let dir = String::from_utf8_lossy(&dir);
+            #[cfg(windows)]
+            let dir = dir.replace('/', "\\");
+            format!("Download {DATA_DOWNLOAD_URL} and extract its files into {dir}")
+        }
+        None => format!(
+            "Download {DATA_DOWNLOAD_URL}, extract its files and name their directory with --data=DIR"
+        ),
+    }
+}
+
 /// `main(argc, argv)`: initialises everything, then loops over the logos,
 /// title screen and game until the player quits. `return EXIT_FAILURE` paths
 /// return the code; the final `JE_tyrianHalt(0)` (and any other `exit`)
@@ -972,6 +991,7 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     g.platform.log("");
     g.platform
         .log("Copyright (C) The OpenTyrian Development Team");
+    g.platform.log("Copyright (C) 2022 Kaito Sinclaire");
     g.platform.log("");
     g.platform
         .log("This program comes with ABSOLUTELY NO WARRANTY.");
@@ -990,7 +1010,6 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     g.opentyr.atexit.push(AtExit::SdlQuit);
 
     load_configuration(g);
-    load_saves(g);
 
     // The argument handler may override this.
     g.xmas.xmas = xmas_time(g);
@@ -1001,8 +1020,14 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     if !file::find_data_files(g) {
         log_fatal(
             g,
-            "The Tyrian data files were not found.  OpenTyrian requires the Tyrian v2.0/v2.1 data files.",
+            "The Tyrian data files were not found.  OpenTyrian2000 requires the Tyrian 2000 data files.",
         );
+        // D-PRODUCT-3: where to get the data and where it is looked for.
+        // Not with `--data`, whose directory is the only one searched.
+        if g.file.custom_data_dir_path.is_none() {
+            let hint = data_download_hint(g);
+            log_fatal(g, &hint);
+        }
         return Ok(EXIT_FAILURE);
     }
 
@@ -1013,16 +1038,16 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     if temp == 11 {
         log_fatal(
             g,
-            "The Tyrian v1.0/v1.1 data files were found.  OpenTyrian requires the Tyrian v2.0/v2.1 data files.",
-        );
-        return Ok(EXIT_FAILURE);
-    } else if temp == 13 {
-        log_fatal(
-            g,
-            "The Tyrian 2000 data files were found.  OpenTyrian requires the Tyrian v2.0/v2.1 data files.",
+            "The Tyrian v1.0/v1.1 data files were found.  OpenTyrian2000 requires the Tyrian 2000 data files.",
         );
         return Ok(EXIT_FAILURE);
     }
+
+    // Tyrian 2000 requires help text to be loaded before the saves,
+    // because the default high score names are stored in help text
+    je_load_help_text(g)?;
+
+    load_saves(g);
 
     je_scan_for_episodes(g);
 
@@ -1051,7 +1076,7 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     };
     je_load_main_shape_tables(g, shapes)?;
 
-    if g.xmas.xmas && !xmas_prompt(g)? {
+    if g.xmas.xmas && !g.xmas.override_xmas && !xmas_prompt(g)? {
         g.xmas.xmas = false;
 
         free_main_shape_tables(g);
@@ -1077,8 +1102,6 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
     }
 
     load_extra_shapes(g);
-
-    je_load_help_text(g)?;
 
     if g.network.is_network_game && network_init(g) != 0 {
         network_tyrian_halt(g, 3, false)?;

@@ -20,7 +20,10 @@ fn initial_state_matches_c() {
 #[test]
 fn mirror_round_trip() {
     let _d = Diff::new();
-    let s = State { xmas: true };
+    let s = State {
+        xmas: true,
+        override_xmas: true,
+    };
     s.store_to_c();
     assert_eq!(diff::load::<State>(), s);
 }

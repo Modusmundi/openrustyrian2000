@@ -1,0 +1,42 @@
+ots 1
+# journey-episode5: new game in T2K's episode 5 (Hazudra Fodder), Normal; go straight to
+# its first level and fly it, firing, for ~87 s (the ship survives with 2 armor).
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: Start New Game
+@8500 key-down RETURN
+@8560 key-up RETURN
+# Players: 1 Player Full Game
+@10300 key-down RETURN
+@10360 key-up RETURN
+# Episode 5: Hazudra Fodder (Down x4)
+@12100 key-down DOWN
+@12160 key-up DOWN
+@12400 key-down DOWN
+@12460 key-up DOWN
+@12700 key-down DOWN
+@12760 key-up DOWN
+@13000 key-down DOWN
+@13060 key-up DOWN
+@13300 key-down RETURN
+@13360 key-up RETURN
+# Difficulty: Normal (the Game Menu is up at ~15 s)
+@14200 key-down RETURN
+@14260 key-up RETURN
+# Game Menu: Start Level, Asteroid 3
+@15500 key-down DOWN
+@15560 key-up DOWN
+@15800 key-down DOWN
+@15860 key-up DOWN
+@16100 key-down DOWN
+@16160 key-up DOWN
+@16400 key-down DOWN
+@16460 key-up DOWN
+@16700 key-down RETURN
+@16760 key-up RETURN
+@17800 key-down RETURN
+@17860 key-up RETURN
+# episode 5 level 1, Asteroid 3 (from ~19.0 s): hold fire. T2K enemies (enemy data 1001+) from the
+# start; "** Danger! **" at ~66 s, then the segmented red creatures; "Large mass detected ahead!"
+# and the boss at ~101 s
+@19800 key-down SPACE
+@105000 key-up SPACE

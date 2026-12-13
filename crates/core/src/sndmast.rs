@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const SFX_COUNT: usize = 29;
+pub const SFX_COUNT: usize = 31;
 pub const VOICE_COUNT: usize = 9;
 pub const SOUND_COUNT: usize = SFX_COUNT + VOICE_COUNT;
 
@@ -41,24 +41,26 @@ pub const S_WEAPON_26: u8 = 26;
 pub const S_SHIELD_HIT: u8 = 27;
 pub const S_CURSOR: u8 = 28;
 pub const S_POWERUP: u8 = 29;
+pub const S_MARS3: u8 = 30;
+pub const S_NEEDLE2: u8 = 31;
 /// "Cleared enemy platform."
-pub const V_CLEARED_PLATFORM: u8 = 30;
+pub const V_CLEARED_PLATFORM: u8 = 32;
 /// "Large enemy approaching."
-pub const V_BOSS: u8 = 31;
+pub const V_BOSS: u8 = 33;
 /// "Enemies ahead."
-pub const V_ENEMIES: u8 = 32;
+pub const V_ENEMIES: u8 = 34;
 /// "Good luck."
-pub const V_GOOD_LUCK: u8 = 33;
+pub const V_GOOD_LUCK: u8 = 35;
 /// "Level completed."
-pub const V_LEVEL_END: u8 = 34;
+pub const V_LEVEL_END: u8 = 36;
 /// "Danger."
-pub const V_DANGER: u8 = 35;
+pub const V_DANGER: u8 = 37;
 /// "Warning: spikes ahead."
-pub const V_SPIKES: u8 = 36;
+pub const V_SPIKES: u8 = 38;
 /// "Data acquired."
-pub const V_DATA_CUBE: u8 = 37;
+pub const V_DATA_CUBE: u8 = 39;
 /// "Unexplained speed increase."
-pub const V_ACCELERATE: u8 = 38;
+pub const V_ACCELERATE: u8 = 40;
 
 const fn t(s: &[u8]) -> [u8; 9] {
     let mut out = [0u8; 9];
@@ -101,6 +103,8 @@ pub const SOUND_TITLE: [[u8; 9]; SOUND_COUNT] = [
     t(b"TEMP16"),
     t(b"SMALL1"),
     t(b"POWERUP"),
+    t(b"MARS3"),
+    t(b"NEEDLE2"),
     t(b"VOICE1"),
     t(b"VOICE2"),
     t(b"VOICE3"),

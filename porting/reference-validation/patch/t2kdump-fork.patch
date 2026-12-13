@@ -1,0 +1,1034 @@
+diff --git a/src/config.c b/src/config.c
+index 9e7b00a..1fec356 100644
+--- a/src/config.c
++++ b/src/config.c
+@@ -23,6 +23,7 @@
+ #include "joystick.h"
+ #include "loudness.h"
+ #include "mtrand.h"
++#include "t2kdump.h"
+ #include "nortsong.h"
+ #include "opentyr.h"
+ #include "player.h"
+@@ -1163,4 +1164,5 @@ void JE_saveConfiguration(void)
+ 	}
+ 	
+ 	save_opentyrian_config();
++	t2k_files();
+ }
+diff --git a/src/game_menu.c b/src/game_menu.c
+index b1bd0ae..61385a4 100644
+--- a/src/game_menu.c
++++ b/src/game_menu.c
+@@ -37,6 +37,7 @@
+ #include "player.h"
+ #include "shots.h"
+ #include "sprite.h"
++#include "t2kdump.h"
+ #include "tyrian2.h"
+ #include "varz.h"
+ #include "vga256d.h"
+@@ -3287,6 +3288,7 @@ void JE_weaponSimUpdate(void)
+ 		blit_sprite(VGAScreenSeg, 20, 146, OPTION_SHAPES, 17);  // hide power level interface
+ 
+ 	JE_drawItem(1, player[0].items.ship, player[0].x - 5, player[0].y - 7);
++	t2k_sim();
+ }
+ 
+ void JE_weaponViewFrame(void)
+diff --git a/src/keyboard.c b/src/keyboard.c
+index e0af229..070993f 100644
+--- a/src/keyboard.c
++++ b/src/keyboard.c
+@@ -22,6 +22,7 @@
+ #include "joystick.h"
+ #include "mouse.h"
+ #include "network.h"
++#include "t2kdump.h"
+ #include "opentyr.h"
+ #include "video.h"
+ #include "video_scale.h"
+@@ -140,6 +141,8 @@ void service_SDL_events(JE_boolean clear_new)
+ {
+ 	SDL_Event ev;
+ 
++	t2k_pump();
++
+ 	if (clear_new)
+ 	{
+ 		newkey = false;
+diff --git a/src/mainint.c b/src/mainint.c
+index 7dcc2b8..d8c9228 100644
+--- a/src/mainint.c
++++ b/src/mainint.c
+@@ -35,6 +35,7 @@
+ #include "menus.h"
+ #include "mouse.h"
+ #include "mtrand.h"
++#include "t2kdump.h"
+ #include "network.h"
+ #include "nortsong.h"
+ #include "nortvars.h"
+@@ -979,6 +980,8 @@ void JE_nextEpisode(void)
+ 	if (episodeNum == initial_episode_num && !gameHasRepeated && !isNetworkGame && !constantPlay)
+ 	{
+ 		JE_highScoreCheck();
++		t2k_hiscores();
++		t2k_label("hiscore");
+ 	}
+ 
+ 	unsigned int newEpisode = JE_findNextEpisode();
+@@ -2342,6 +2345,7 @@ bool load_next_demo(void)
+ 	char demo_filename[9];
+ 	snprintf(demo_filename, sizeof(demo_filename), "demo.%d", demo_num);
+ 	demo_file = dir_fopen_die(data_dir(), demo_filename, "rb"); // TODO: only play demos from existing file (instead of dying)
++	t2k_demo_begin();
+ 
+ 	difficultyLevel = DIFFICULTY_NORMAL;
+ 	bonusLevelCurrent = false;
+diff --git a/src/mtrand.c b/src/mtrand.c
+index ca3160f..ec134f9 100644
+--- a/src/mtrand.c
++++ b/src/mtrand.c
+@@ -104,3 +104,28 @@ float mt_rand_lt1(void)
+ 	/* MT_RAND_MAX must be a float before adding one to it! */
+ 	return ((float)mt_rand() / ((float)MT_RAND_MAX + 1.0f));
+ }
++
++/* t2kdump instrumentation: copy of the generator state, nothing is consumed. */
++#include "t2kdump.h"
++
++void t2k_mt_snapshot(unsigned long *xs, unsigned *i0, unsigned *i1, unsigned *im)
++{
++#ifdef MT_RAND_N
++	for (int i = 0; i < MT_RAND_N; ++i)
++		xs[i] = mt_global.x[i];
++	*i0 = (unsigned)mt_global.p0;
++	*i1 = (unsigned)mt_global.p1;
++	*im = (unsigned)mt_global.pm;
++#else
++	for (int i = 0; i < N; ++i)
++		xs[i] = x[i];
++	if (p0 == NULL)
++	{
++		*i0 = 0; *i1 = 1; *im = M;  /* not yet seeded */
++		return;
++	}
++	*i0 = (unsigned)(p0 - x);
++	*i1 = (unsigned)(p1 - x);
++	*im = (unsigned)(pm - x);
++#endif
++}
+diff --git a/src/opentyr.c b/src/opentyr.c
+index fc607fa..a482398 100644
+--- a/src/opentyr.c
++++ b/src/opentyr.c
+@@ -33,6 +33,7 @@
+ #include "mainint.h"
+ #include "mouse.h"
+ #include "mtrand.h"
++#include "t2kdump.h"
+ #include "network.h"
+ #include "nortsong.h"
+ #include "nortvars.h"
+@@ -747,7 +748,7 @@ void setupMenu(void)
+ 
+ int main(int argc, char *argv[])
+ {
+-	mt_srand(time(NULL));
++	mt_srand(t2k_time());
+ 
+ 	printf("\nWelcome to... >> %s %s <<\n\n", opentyrian_str, opentyrian_version);
+ 
+diff --git a/src/tyrian2.c b/src/tyrian2.c
+index 80adab0..ce1ad59 100644
+--- a/src/tyrian2.c
++++ b/src/tyrian2.c
+@@ -34,6 +34,7 @@
+ #include "mainint.h"
+ #include "mouse.h"
+ #include "mtrand.h"
++#include "t2kdump.h"
+ #include "network.h"
+ #include "nortsong.h"
+ #include "nortvars.h"
+@@ -639,6 +640,7 @@ void JE_main(void)
+ 	   the loadmap function. */
+ 
+ start_level:
++	t2k_level_end();
+ 
+ 	mouseSetRelative(false);
+ 
+@@ -1085,6 +1087,8 @@ start_level_first:
+ 	BKwrap2 = BKwrap2to = &megaData2.mainmap[1][0];
+ 	BKwrap3 = BKwrap3to = &megaData3.mainmap[1][0];
+ 
++	t2k_level_begin();
++
+ level_loop:
+ 
+ 	//tempScreenSeg = game_screen; /* side-effect of game_screen */
+@@ -2388,6 +2392,8 @@ draw_player_shot_loop_end:
+ 	/*Other Network Functions*/
+ 	JE_handleChat();
+ 
++	t2k_frame();
++
+ 	if (reallyEndLevel)
+ 	{
+ 		goto start_level;
+@@ -2617,7 +2623,10 @@ new_game:
+ 							itemAvailMax[i] = j;
+ 						}
+ 
++						t2k_label("itemscreen");
+ 						JE_itemScreen();
++						t2k_items("itemscreen-exit");
++						t2k_label("itemscreen-exit");
+ 						break;
+ 
+ 					case 'L':
+@@ -3019,6 +3028,8 @@ new_game:
+ 						if (timedBattleMode)
+ 						{
+ 							JE_highScoreCheck();
++							t2k_hiscores();
++							t2k_label("hiscore");
+ 							mainLevel = 0;
+ 							return;
+ 						}
+@@ -3387,7 +3398,7 @@ bool titleScreen(void)
+ 		do
+ 		{
+ 			// Play demo after idle for 30 seconds.
+-			if (SDL_GetTicks() - idleStartTick > 30000)
++			if (SDL_GetTicks() - idleStartTick > 30000 || t2k_autodemo())
+ 			{
+ 				fade_black(15);
+ 
+diff --git a/src/xmas.c b/src/xmas.c
+index 6c58129..333b6fe 100644
+--- a/src/xmas.c
++++ b/src/xmas.c
+@@ -29,13 +29,14 @@
+ 
+ #include <stdio.h>
+ #include <time.h>
++#include "t2kdump.h"
+ 
+ bool xmas = false;
+ bool override_xmas = false;
+ 
+ bool xmas_time(void)
+ {
+-	time_t now = time(NULL);
++	time_t now = t2k_time();
+ 	return localtime(&now)->tm_mon == 11;
+ }
+ 
+diff --git a/src/t2kdump.h b/src/t2kdump.h
+new file mode 100644
+index 0000000..7b6ed8f
+--- /dev/null
++++ b/src/t2kdump.h
+@@ -0,0 +1,24 @@
++/* t2kdump: validation instrumentation (not part of the game). See t2kdump.c for the knobs. */
++#ifndef T2KDUMP_H
++#define T2KDUMP_H
++
++#include <stdbool.h>
++#include <time.h>
++
++time_t t2k_time(void);        /* T2K_TIME=<unix seconds> pins time(), else time(NULL) */
++bool t2k_autodemo(void);      /* title-screen idle: label "title"; T2K_AUTODEMO=<n> starts demos, halts after n */
++void t2k_demo_begin(void);    /* demo file opened: reseed RNG like upstream 6a89329 (unless T2K_NO_DEMOSEED), log */
++void t2k_level_begin(void);   /* entering level main loop */
++void t2k_frame(void);         /* end of one level loop iteration */
++void t2k_level_end(void);     /* level loop left */
++void t2k_pump(void);          /* start of the SDL event pump: scripted input */
++void t2k_label(const char *name);  /* sync label for the script, logged */
++void t2k_items(const char *tag);   /* ITEMS checkpoint */
++void t2k_hiscores(void);      /* after JE_highScoreCheck() */
++void t2k_sim(void);           /* after JE_weaponSimUpdate() */
++void t2k_files(void);         /* after writing user files */
++
++/* provided by mtrand.c */
++void t2k_mt_snapshot(unsigned long *xs, unsigned *p0, unsigned *p1, unsigned *pm);
++
++#endif
+diff --git a/src/t2kdump.c b/src/t2kdump.c
+new file mode 100644
+index 0000000..63aeb78
+--- /dev/null
++++ b/src/t2kdump.c
+@@ -0,0 +1,769 @@
++/* t2kdump: validation instrumentation (not part of the game).
++ * Everything is inert unless one of its environment variables is set:
++ *   T2K_TIME=<unix s>       pin time() (RNG seed, xmas_time)
++ *   T2K_AUTODEMO=<n>        start demos from the title screen at once, halt after n
++ *   T2K_STATEDUMP=<path>    append state lines (per level frame, checkpoints)
++ *   T2K_NO_DEMOSEED=1       do not reseed the RNG at demo begin (fork's own behaviour)
++ *   T2K_DEMO_DIFF=a,b,...   difficultyLevel for demo 1, 2, ... (set at level begin)
++ *   T2K_DEMO_INVUL=1        demos: keep player 1's invulnerable_ticks >= 2 (reach late level events)
++ *   T2K_SCRIPT=<path>       scripted input (see t2k_script_load) driven from the event pump
++ *   T2K_FILEDIR=<dir>       copy each distinct tyrian.cfg/tyrian.sav/opentyrian.cfg written
++ *   T2K_SHOTDIR=<dir>       screenshots requested by the script (PPM) */
++#include "t2kdump.h"
++
++#include "config.h"
++#include "episodes.h"
++#include "keyboard.h"
++#include "mtrand.h"
++#include "palette.h"
++#include "player.h"
++#include "shots.h"
++#include "varz.h"
++#include "video.h"
++
++#include "SDL.h"
++
++#include <ctype.h>
++#include <dlfcn.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#ifdef __APPLE__
++#include <mach-o/dyld.h>
++#endif
++
++#define T2K_MT_N 624
++
++static FILE *dumpf;
++static bool dump_checked;
++static bool level_active;
++static bool in_level;
++static bool demo_active;
++static bool demo_invul;
++static unsigned long frame;
++static unsigned long total_frames;
++static unsigned demos_started;
++static unsigned long sim_count;
++
++static unsigned long sx[T2K_MT_N];
++static unsigned s0, s1, sm;
++static bool shadow_valid;
++
++static unsigned long mt_step(unsigned long *x, unsigned *p0, unsigned *p1, unsigned *pm);
++static Uint32 fnv(Uint32 h, long v);
++static void run_script(bool in_frame);
++static void hold_keys(void);
++void t2k_label(const char *name);
++
++static FILE *dump_file(void)
++{
++	if (!dump_checked)
++	{
++		dump_checked = true;
++		const char *path = getenv("T2K_STATEDUMP");
++		if (path != NULL && path[0] != '\0')
++		{
++			dumpf = fopen(path, "a");
++			if (dumpf == NULL)
++			{
++				perror(path);
++				exit(EXIT_FAILURE);
++			}
++			setvbuf(dumpf, NULL, _IOLBF, 0);  /* keep everything up to a crash */
++		}
++	}
++	return dumpf;
++}
++
++time_t t2k_time(void)
++{
++	const char *s = getenv("T2K_TIME");
++	if (s != NULL && s[0] != '\0')
++		return (time_t)strtoll(s, NULL, 10);
++	return time(NULL);
++}
++
++static void dump_halt(void)
++{
++	if (dump_file() != NULL)
++	{
++		static unsigned long cx[T2K_MT_N];
++		unsigned c0, c1, cm;
++		t2k_mt_snapshot(cx, &c0, &c1, &cm);
++		Uint32 h = 2166136261u;
++		for (int i = 0; i < T2K_MT_N; ++i)
++			h = fnv(h, (long)cx[i]);
++		fprintf(dumpf, "HALT demos=%u ri=%u xh=%08x rn=%08lx\n", demos_started, c0, h, mt_step(cx, &c0, &c1, &cm));
++	}
++}
++
++bool t2k_autodemo(void)
++{
++	t2k_label("title");
++	const char *s = getenv("T2K_AUTODEMO");
++	if (s == NULL || s[0] == '\0')
++		return false;
++	if (demos_started >= (unsigned)atoi(s))
++	{
++		dump_halt();
++		JE_tyrianHalt(0);
++	}
++	demos_started++;
++	return true;
++}
++
++static unsigned long mt_step(unsigned long *x, unsigned *p0, unsigned *p1, unsigned *pm)
++{
++	unsigned long y = x[*p0] = x[*pm] ^ (((x[*p0] & 0x80000000UL) | (x[*p1] & 0x7fffffffUL)) >> 1) ^ ((~(x[*p1] & 1) + 1) & 0x9908b0dfUL);
++	y &= 0xffffffffUL;
++	x[*p0] &= 0xffffffffUL;
++	*p0 = (*p1)++;
++	if (++*pm == T2K_MT_N)
++		*pm = 0;
++	if (*p1 == T2K_MT_N)
++		*p1 = 0;
++	y ^= y >> 11;
++	y ^= y << 7 & 0x9d2c5680UL;
++	y ^= y << 15 & 0xefc60000UL;
++	y ^= y >> 18;
++	return y & 0xffffffffUL;
++}
++
++static void shadow_sync(void)
++{
++	t2k_mt_snapshot(sx, &s0, &s1, &sm);
++	shadow_valid = true;
++}
++
++/* Number of mt_rand() draws since the previous call (-1 if the generator was reseeded/unknown),
++ * current state index and the next value mt_rand() will return (not consumed). */
++static void rng_info(long *draws, unsigned *idx, unsigned long *next)
++{
++	static unsigned long cx[T2K_MT_N];
++	unsigned c0, c1, cm;
++	t2k_mt_snapshot(cx, &c0, &c1, &cm);
++
++	*draws = -1;
++	if (shadow_valid)
++	{
++		for (long n = 0; n <= 4000000; ++n)
++		{
++			if (s0 == c0 && memcmp(sx, cx, sizeof(sx)) == 0)
++			{
++				*draws = n;
++				break;
++			}
++			mt_step(sx, &s0, &s1, &sm);
++		}
++	}
++	memcpy(sx, cx, sizeof(sx));
++	s0 = c0; s1 = c1; sm = cm;
++	shadow_valid = true;
++
++	*idx = c0;
++	*next = mt_step(cx, &c0, &c1, &cm);
++}
++
++static Uint32 fnv(Uint32 h, long v)
++{
++	Uint32 u = (Uint32)v;
++	for (int i = 0; i < 4; ++i)
++	{
++		h ^= (u >> (8 * i)) & 0xff;
++		h *= 16777619u;
++	}
++	return h;
++}
++
++static void dump_player(const Player *p)
++{
++	fprintf(dumpf, " | alive=%d x=%d y=%d armor=%u shield=%u cash=%lu lives=%d wmode=%u w=%u:%u,%u:%u sk=%u,%u sp=%u gen=%u sb=%u expl=%u inv=%u ammo=%d,%d",
++	        p->is_alive, p->x, p->y, p->armor, p->shield, (unsigned long)p->cash,
++	        p->lives != NULL ? *p->lives : -1, p->weapon_mode,
++	        p->items.weapon[0].id, p->items.weapon[0].power,
++	        p->items.weapon[1].id, p->items.weapon[1].power,
++	        p->items.sidekick[0], p->items.sidekick[1], p->items.special, p->items.generator,
++	        p->superbombs, p->exploding_ticks, p->invulnerable_ticks,
++	        p->sidekick[0].ammo, p->sidekick[1].ammo);
++}
++
++static Uint32 shots_hash(unsigned *count)
++{
++	Uint32 ph = 2166136261u;
++	*count = 0;
++	for (int i = 0; i < MAX_PWEAPON; ++i)
++	{
++		if (shotAvail[i] == 0)
++			continue;
++		++*count;
++		ph = fnv(ph, i);
++		ph = fnv(ph, shotAvail[i]);
++		ph = fnv(ph, playerShotData[i].shotX);
++		ph = fnv(ph, playerShotData[i].shotY);
++		ph = fnv(ph, playerShotData[i].shotDmg);
++	}
++	return ph;
++}
++
++static void dump_state(const char *tag)
++{
++	unsigned en = 0, ps = 0, es = 0;
++	Uint32 eh = 2166136261u, ph, sh = 2166136261u;
++
++	for (int i = 0; i < 100; ++i)
++	{
++		if (enemyAvail[i] == 1)
++			continue;
++		++en;
++		eh = fnv(eh, i);
++		eh = fnv(eh, enemyAvail[i]);
++		eh = fnv(eh, enemy[i].ex);
++		eh = fnv(eh, enemy[i].ey);
++		eh = fnv(eh, enemy[i].exc);
++		eh = fnv(eh, enemy[i].eyc);
++		eh = fnv(eh, enemy[i].armorleft);
++		eh = fnv(eh, enemy[i].enemytype);
++		eh = fnv(eh, enemy[i].linknum);
++		eh = fnv(eh, enemy[i].evalue);
++	}
++	ph = shots_hash(&ps);
++	for (int i = 0; i < ENEMY_SHOT_MAX; ++i)
++	{
++		if (enemyShotAvail[i])
++			continue;
++		++es;
++		sh = fnv(sh, i);
++		sh = fnv(sh, enemyShot[i].sx);
++		sh = fnv(sh, enemyShot[i].sy);
++		sh = fnv(sh, enemyShot[i].sdmg);
++	}
++
++	long draws;
++	unsigned idx;
++	unsigned long next;
++	rng_info(&draws, &idx, &next);
++
++	fprintf(dumpf, "%s %lu ep=%u lvl=%u loc=%u ev=%u diff=%d",
++	        tag, frame, episodeNum, mainLevel, curLoc, eventLoc, difficultyLevel);
++	dump_player(&player[0]);
++	dump_player(&player[1]);
++	fprintf(dumpf, " | en=%u eh=%08x ps=%u ph=%08x es=%u sh=%08x | rng=%ld ri=%u rn=%08lx\n",
++	        en, eh, ps, ph, es, sh, draws, idx, next);
++}
++
++/* Item/mode checkpoint: everything the shop and the game-start menus decide. */
++static void dump_items(const char *tag)
++{
++	fprintf(dumpf, "ITEMS %s ep=%u lvl=%u next=%u diff=%d idiff=%d sa=%u st=%d opa=%d two=%d gal=%d tb=%d tbs=%u",
++	        tag, episodeNum, mainLevel, nextLevel, difficultyLevel, initialDifficulty, superArcadeMode,
++	        superTyrian, onePlayerAction, twoPlayerMode, galagaMode, timedBattleMode, timeBattleSelection);
++	for (int i = 0; i < 2; ++i)
++	{
++		const Player *p = &player[i];
++		fprintf(dumpf, " | cash=%lu ship=%u gen=%u shield=%u w=%u:%u,%u:%u sk=%u,%u sp=%u ser=%u sklvl=%u sam=%u armor=%u iarmor=%u smax=%u lives=%d wmode=%u",
++		        (unsigned long)p->cash, p->items.ship, p->items.generator, p->items.shield,
++		        p->items.weapon[0].id, p->items.weapon[0].power, p->items.weapon[1].id, p->items.weapon[1].power,
++		        p->items.sidekick[0], p->items.sidekick[1], p->items.special,
++		        p->items.sidekick_series, p->items.sidekick_level, p->items.super_arcade_mode,
++		        p->armor, p->initial_armor, p->shield_max, p->lives != NULL ? *p->lives : -1, p->weapon_mode);
++	}
++	fprintf(dumpf, "\n");
++}
++
++void t2k_demo_begin(void)
++{
++	demo_active = true;
++	const char *inv = getenv("T2K_DEMO_INVUL");
++	demo_invul = inv != NULL && inv[0] != '\0' && inv[0] != '0';
++	if (getenv("T2K_STATEDUMP") == NULL)
++		return;
++	/* Same seed and point as upstream beginPlayDemo() (6a89329); on the ref this repeats
++	 * its own mt_srand(seed). T2K_NO_DEMOSEED=1 keeps the unmodified fork behaviour. */
++	const char *noseed = getenv("T2K_NO_DEMOSEED");
++	if (noseed == NULL || noseed[0] == '\0')
++		mt_srand(32402394);
++	shadow_sync();
++	if (dump_file() != NULL)
++		fprintf(dumpf, "DEMO %u\n", demos_started);
++}
++
++void t2k_level_begin(void)
++{
++	in_level = true;
++	t2k_label("level");
++	const char *dl = getenv("T2K_DEMO_DIFF");
++	if (demo_active && dl != NULL && dl[0] != '\0')
++	{
++		/* difficulty for demo n = n-th comma separated value (demo files carry none) */
++		const char *p = dl;
++		for (unsigned n = 1; n < demos_started && p != NULL; ++n)
++		{
++			p = strchr(p, ',');
++			if (p != NULL)
++				++p;
++		}
++		if (p != NULL && *p != '\0' && *p != ',')
++			difficultyLevel = atoi(p);
++	}
++	if (dump_file() == NULL)
++		return;
++	level_active = true;
++	frame = 0;
++	fprintf(dumpf, "LEVEL ep=%u lvl=%u file=%u name=%.10s two=%d galaga=%d sa=%u\n",
++	        episodeNum, mainLevel, lvlFileNum, levelName, twoPlayerMode, galagaMode, superArcadeMode);
++	dump_items("level");
++	dump_state("B");
++}
++
++void t2k_frame(void)
++{
++	++total_frames;
++	if (demo_active && demo_invul && player[0].invulnerable_ticks < 2)
++		player[0].invulnerable_ticks = 2;  /* T2K_DEMO_INVUL: keep the demo ship alive to reach late events */
++	if (level_active && dump_file() != NULL)
++	{
++		++frame;
++		dump_state("F");
++	}
++	run_script(true);
++	hold_keys();
++}
++
++void t2k_level_end(void)
++{
++	demo_active = false;
++	if (in_level)
++	{
++		in_level = false;
++		t2k_label("levelend");
++	}
++	if (!level_active || dump_file() == NULL)
++		return;
++	level_active = false;
++	dump_state("END");
++	fflush(dumpf);
++}
++
++void t2k_items(const char *tag)
++{
++	if (dump_file() != NULL)
++		dump_items(tag);
++}
++
++/* High-score tables after JE_highScoreCheck(). */
++void t2k_hiscores(void)
++{
++	if (dump_file() == NULL)
++		return;
++	fprintf(dumpf, "HISCORE");
++	for (int i = 0; i < 20; ++i)
++		for (int j = 0; j < 3; ++j)
++			fprintf(dumpf, " %d:%d:%ld:%u:%.29s", i, j, (long)t2kHighScores[i][j].score,
++			        t2kHighScores[i][j].difficulty, t2kHighScores[i][j].playerName);
++	for (int i = 0; i < SAVE_FILES_NUM; ++i)
++		fprintf(dumpf, " s%d:%ld:%u:%.29s", i, (long)saveFiles[i].highScore1,
++		        saveFiles[i].highScoreDiff, saveFiles[i].highScoreName);
++	fprintf(dumpf, "\n");
++	fflush(dumpf);
++}
++
++/* Weapon simulator in the shop: one line per JE_weaponSimUpdate(). */
++void t2k_sim(void)
++{
++	++sim_count;
++	if (dump_file() == NULL)
++		return;
++	unsigned ps;
++	Uint32 ph = shots_hash(&ps);
++	long draws;
++	unsigned idx;
++	unsigned long next;
++	rng_info(&draws, &idx, &next);
++	fprintf(dumpf, "SIM %lu x=%d y=%d sk=%d,%d:%d,%d wmode=%u ps=%u ph=%08x rng=%ld ri=%u rn=%08lx\n",
++	        sim_count, player[0].x, player[0].y, player[0].sidekick[0].x, player[0].sidekick[0].y,
++	        player[0].sidekick[1].x, player[0].sidekick[1].y, player[0].weapon_mode, ps, ph, draws, idx, next);
++}
++
++/* After writing user files: record each distinct content of tyrian.cfg, tyrian.sav, opentyrian.cfg. */
++void t2k_files(void)
++{
++	static const char *const names[3] = { "tyrian.cfg", "tyrian.sav", "opentyrian.cfg" };
++	static Uint32 last[3];
++	static unsigned seq[3];
++	const char *home = getenv("XDG_CONFIG_HOME");
++	if (dump_file() == NULL || home == NULL)
++		return;
++	for (int i = 0; i < 3; ++i)
++	{
++		char path[1024];
++		snprintf(path, sizeof(path), "%s/opentyrian2000/%s", home, names[i]);
++		FILE *f = fopen(path, "rb");
++		if (f == NULL)
++			continue;
++		static Uint8 buf[65536];
++		size_t len = fread(buf, 1, sizeof(buf), f);
++		fclose(f);
++		Uint32 h = 2166136261u;
++		for (size_t k = 0; k < len; ++k)
++		{
++			h ^= buf[k];
++			h *= 16777619u;
++		}
++		if (seq[i] > 0 && h == last[i])
++			continue;
++		last[i] = h;
++		++seq[i];
++		fprintf(dumpf, "FILE %s %u len=%lu hash=%08x\n", names[i], seq[i], (unsigned long)len, h);
++		const char *dir = getenv("T2K_FILEDIR");
++		if (dir != NULL && dir[0] != '\0')
++		{
++			snprintf(path, sizeof(path), "%s/%s.%u", dir, names[i], seq[i]);
++			FILE *o = fopen(path, "wb");
++			if (o != NULL)
++			{
++				fwrite(buf, 1, len, o);
++				fclose(o);
++			}
++		}
++	}
++	fflush(dumpf);
++}
++
++/* ---- scripted input ---------------------------------------------------------------------
++ * T2K_SCRIPT file, one step per line, executed in order ('#' starts a comment):
++ *   wait <ms>        real time since the previous step finished (menus are input driven)
++ *   Inside a level the script advances only at the end of a level frame.
++ *   label <name>     next occurrence of a sync label (title, level, levelend, itemscreen,
++ *                    itemscreen-exit, hiscore)
++ *   frames <n>       n level-loop frames since the previous step finished (skipped outside a level)
++ *   sims <n>         n shop weapon-simulator frames (JE_weaponSimUpdate) since the previous step
++ *   key <scancode>   push SDL_KEYDOWN + SDL_KEYUP (SDL scancode name, e.g. Return, Up, Escape;
++ *                    '_' for a space: Left_Ctrl)
++ *   down|up <name>   push one SDL_KEYDOWN / SDL_KEYUP
++ *   type <text>      per character, one per event-pump call 400 ms apart: SDL_KEYDOWN (the ref's
++ *                    secret codes read key syms), SDL_TEXTINPUT if text input is active (the fork
++ *                    never stops it and reads text; the ref starts it only for name entry), SDL_KEYUP
++ *   hold <names...>  from the next level frame on, keysactive[] is 1 for exactly these keys
++ *                    (set at the end of each level frame, so both trees see it on the same
++ *                    frame; "hold" alone releases everything)
++ *   shot <name>      screenshot to T2K_SHOTDIR/<n>-<name>.ppm and a SHOT line with a hash
++ *   mark <name>      ITEMS checkpoint line
++ *   halt             HALT line, then JE_tyrianHalt(0) (saves the configuration, as quitting does)
++ */
++enum { S_WAIT, S_LABEL, S_FRAMES, S_SIMS, S_KEY, S_DOWN, S_UP, S_TYPE, S_HOLD, S_SHOT, S_MARK, S_HALT };
++
++typedef struct
++{
++	int type;
++	long n;
++	char arg[120];
++} Step;
++
++static Step *steps;
++static int nsteps, cur, script_loaded;
++static Uint32 step_t0;
++static unsigned long step_f0;
++static unsigned long step_lbase;
++static unsigned long step_s0;
++static size_t type_pos;
++static Uint32 type_t;
++
++#define MAX_LABELS 32
++static char label_names[MAX_LABELS][24];
++static unsigned long label_counts[MAX_LABELS];
++
++static unsigned long *label_slot(const char *name)
++{
++	for (int i = 0; i < MAX_LABELS; ++i)
++	{
++		if (label_names[i][0] == '\0')
++		{
++			snprintf(label_names[i], sizeof(label_names[i]), "%s", name);
++			return &label_counts[i];
++		}
++		if (strcmp(label_names[i], name) == 0)
++			return &label_counts[i];
++	}
++	return &label_counts[MAX_LABELS - 1];
++}
++
++static SDL_Scancode held[16], held_next[16];
++static int nheld, nheld_next;
++static bool hold_pending;
++
++static void script_load(void)
++{
++	script_loaded = 1;
++	const char *path = getenv("T2K_SCRIPT");
++	if (path == NULL || path[0] == '\0')
++		return;
++	FILE *f = fopen(path, "r");
++	if (f == NULL)
++	{
++		perror(path);
++		exit(EXIT_FAILURE);
++	}
++	char line[256];
++	while (fgets(line, sizeof(line), f) != NULL)
++	{
++		char *c = strchr(line, '#');
++		if (c != NULL)
++			*c = '\0';
++		char cmd[16] = "", rest[200] = "";
++		if (sscanf(line, " %15s %199[^\n]", cmd, rest) < 1)
++			continue;
++		for (char *e = rest + strlen(rest); e > rest && (e[-1] == ' ' || e[-1] == '\r' || e[-1] == '\t'); )
++			*--e = '\0';
++		static const char *const cmds[] = { "wait", "label", "frames", "sims", "key", "down", "up", "type", "hold", "shot", "mark", "halt" };
++		int type = -1;
++		for (int i = 0; i < (int)(sizeof(cmds) / sizeof(*cmds)); ++i)
++			if (strcmp(cmd, cmds[i]) == 0)
++				type = i;
++		if (type < 0)
++		{
++			fprintf(stderr, "t2kdump: bad script line: %s", line);
++			exit(EXIT_FAILURE);
++		}
++		steps = realloc(steps, sizeof(*steps) * (nsteps + 1));
++		Step *s = &steps[nsteps++];
++		s->type = type;
++		s->n = atol(rest);
++		snprintf(s->arg, sizeof(s->arg), "%s", rest);
++	}
++	fclose(f);
++	step_t0 = SDL_GetTicks();
++	if (nsteps > 0 && steps[0].type == S_LABEL)
++		step_lbase = *label_slot(steps[0].arg);
++}
++
++/* SDL scancode name; '_' stands for a space ("Left_Ctrl") so names fit in space-separated lists. */
++static SDL_Scancode scancode(const char *name)
++{
++	char buf[64];
++	snprintf(buf, sizeof(buf), "%s", name);
++	for (char *c = buf; *c != '\0'; ++c)
++		if (*c == '_')
++			*c = ' ';
++	return SDL_GetScancodeFromName(buf);
++}
++
++static void push_key(Uint32 type, const char *name)
++{
++	SDL_Scancode sc = scancode(name);
++	if (sc == SDL_SCANCODE_UNKNOWN)
++	{
++		fprintf(stderr, "t2kdump: unknown key %s\n", name);
++		exit(EXIT_FAILURE);
++	}
++	SDL_Event ev;
++	memset(&ev, 0, sizeof(ev));
++	ev.type = type;
++	ev.key.state = type == SDL_KEYDOWN ? SDL_PRESSED : SDL_RELEASED;
++	ev.key.keysym.scancode = sc;
++	ev.key.keysym.sym = SDL_GetKeyFromScancode(sc);
++	SDL_PushEvent(&ev);
++}
++
++/* sdl2-compat (2.32) crashes in SDL_PushEvent for SDL_TEXTINPUT; push the SDL3 event to the
++ * SDL3 library it runs on instead (it is converted back when polled). Native SDL2: push directly. */
++typedef struct { Uint32 type; Uint32 reserved; Uint64 timestamp; Uint32 windowID; const char *text; } T2kText3;
++
++static void push_text(const char *text)
++{
++	static void *sdl3;
++	static bool looked;
++	if (!looked)
++	{
++		looked = true;
++#ifdef __APPLE__
++		for (uint32_t i = 0; i < _dyld_image_count() && sdl3 == NULL; ++i)
++			if (strstr(_dyld_get_image_name(i), "libSDL3") != NULL)
++				sdl3 = dlopen(_dyld_get_image_name(i), RTLD_NOLOAD | RTLD_LAZY);
++#else
++		sdl3 = dlopen("libSDL3.so.0", RTLD_NOLOAD | RTLD_LAZY);
++#endif
++	}
++	bool (*push3)(void *) = sdl3 != NULL ? (bool (*)(void *))dlsym(sdl3, "SDL_PushEvent") : NULL;
++	if (push3 != NULL)
++	{
++		/* SDL3 keeps the pointer until the event is polled: use storage that outlives it */
++		static char texts[64][8];
++		static unsigned next;
++		char *t = texts[next++ % 64];
++		snprintf(t, sizeof(texts[0]), "%s", text);
++		union { T2kText3 t; Uint8 pad[128]; } ev;
++		memset(&ev, 0, sizeof(ev));
++		ev.t.type = SDL_TEXTINPUT;
++		ev.t.text = t;
++		push3(&ev);
++	}
++	else
++	{
++		SDL_Event ev;
++		memset(&ev, 0, sizeof(ev));
++		ev.type = SDL_TEXTINPUT;
++		snprintf(ev.text.text, sizeof(ev.text.text), "%s", text);
++		SDL_PushEvent(&ev);
++	}
++}
++
++static void screenshot(const char *name)
++{
++	static unsigned n;
++	++n;
++	SDL_Surface *s = VGAScreen;
++	Uint32 h = 2166136261u;
++	for (int y = 0; y < s->h; ++y)
++		for (int x = 0; x < s->w; ++x)
++		{
++			Uint8 c = ((Uint8 *)s->pixels)[y * s->pitch + x];
++			h = fnv(h, (colors[c].r << 16) | (colors[c].g << 8) | colors[c].b);
++		}
++	if (dump_file() != NULL)
++		fprintf(dumpf, "SHOT %s %u hash=%08x\n", name, n, h);
++	const char *dir = getenv("T2K_SHOTDIR");
++	if (dir == NULL || dir[0] == '\0')
++		return;
++	char path[1024];
++	snprintf(path, sizeof(path), "%s/%03u-%s.ppm", dir, n, name);
++	FILE *f = fopen(path, "wb");
++	if (f == NULL)
++		return;
++	fprintf(f, "P6\n%d %d\n255\n", s->w, s->h);
++	for (int y = 0; y < s->h; ++y)
++		for (int x = 0; x < s->w; ++x)
++		{
++			Uint8 c = ((Uint8 *)s->pixels)[y * s->pitch + x];
++			Uint8 rgb[3] = { colors[c].r, colors[c].g, colors[c].b };
++			fwrite(rgb, 1, 3, f);
++		}
++	fclose(f);
++}
++
++static void run_script(bool in_frame)
++{
++	if (!script_loaded)
++		script_load();
++	/* Inside a level the script advances only at the end of a level frame: the fork polls events
++	 * mid-frame, the ref once at the end of the loop (upstream bdab235), so a pump-driven step
++	 * would land one frame apart. */
++	if (in_level && !in_frame)
++		return;
++	while (cur < nsteps)
++	{
++		Step *s = &steps[cur];
++		switch (s->type)
++		{
++		case S_WAIT:
++			if (SDL_GetTicks() - step_t0 < (Uint32)s->n)
++				return;
++			break;
++		case S_LABEL:
++			if (*label_slot(s->arg) <= step_lbase)
++				return;
++			break;
++		case S_FRAMES:
++			/* outside a level (it ended) there are no frames to wait for */
++			if (in_level && (!in_frame || total_frames - step_f0 < (unsigned long)s->n))
++				return;
++			break;
++		case S_SIMS:
++			if (sim_count - step_s0 < (unsigned long)s->n)
++				return;
++			break;
++		case S_KEY:
++			push_key(SDL_KEYDOWN, s->arg);
++			push_key(SDL_KEYUP, s->arg);
++			break;
++		case S_DOWN:
++			push_key(SDL_KEYDOWN, s->arg);
++			break;
++		case S_UP:
++			push_key(SDL_KEYUP, s->arg);
++			break;
++		case S_TYPE:
++			/* one character per event-pump call, >= 150 ms apart: the fork keeps only the
++			 * last SDL_TEXTINPUT of a pump (last_text) */
++			if (type_pos > 0 && SDL_GetTicks() - type_t < 400)
++				return;
++			if (s->arg[type_pos] != '\0')
++			{
++				char one[2] = { s->arg[type_pos], '\0' };
++				char key[2] = { (char)toupper((unsigned char)s->arg[type_pos]), '\0' };
++				push_key(SDL_KEYDOWN, key);
++				if (SDL_IsTextInputActive())  /* as SDL does: text events only while text input is on */
++					push_text(one);
++				push_key(SDL_KEYUP, key);
++				++type_pos;
++				type_t = SDL_GetTicks();
++				return;
++			}
++			type_pos = 0;
++			break;
++		case S_HOLD:
++		{
++			nheld_next = 0;
++			char buf[120];
++			snprintf(buf, sizeof(buf), "%s", s->arg);
++			for (char *t = strtok(buf, " "); t != NULL && nheld_next < 16; t = strtok(NULL, " "))
++			{
++				SDL_Scancode sc = scancode(t);
++				if (sc == SDL_SCANCODE_UNKNOWN)
++				{
++					fprintf(stderr, "t2kdump: unknown key %s\n", t);
++					exit(EXIT_FAILURE);
++				}
++				held_next[nheld_next++] = sc;
++			}
++			hold_pending = true;
++			break;
++		}
++		case S_SHOT:
++			screenshot(s->arg);
++			break;
++		case S_MARK:
++			t2k_items(s->arg);
++			break;
++		case S_HALT:
++			dump_halt();
++			JE_tyrianHalt(0);
++			break;
++		}
++		if (dump_file() != NULL && s->type != S_WAIT && s->type != S_FRAMES && s->type != S_LABEL)
++			fprintf(dumpf, "STEP %d %s %s\n", cur, s->type == S_SHOT ? "shot" : s->type == S_HOLD ? "hold" : "act", s->arg);
++		++cur;
++		step_t0 = SDL_GetTicks();
++		step_f0 = total_frames;
++		step_s0 = sim_count;
++		if (cur < nsteps && steps[cur].type == S_LABEL)
++			step_lbase = *label_slot(steps[cur].arg);
++	}
++}
++
++/* Called at the start of the SDL event pump (fork service_SDL_events, ref handleSdlEvents). */
++void t2k_pump(void)
++{
++	run_script(false);
++}
++
++/* Called at the end of each level-loop frame, after the script ran: held keys for the next frame. */
++static void hold_keys(void)
++{
++	if (hold_pending)
++	{
++		hold_pending = false;
++		for (int i = 0; i < nheld; ++i)
++			keysactive[held[i]] = 0;
++		memcpy(held, held_next, sizeof(held));
++		nheld = nheld_next;
++	}
++	for (int i = 0; i < nheld; ++i)
++		keysactive[held[i]] = 1;
++}
++
++void t2k_label(const char *name)
++{
++	++*label_slot(name);
++	if (strcmp(name, "title") != 0 && dump_file() != NULL)
++		fprintf(dumpf, "LABEL %s %lu\n", name, *label_slot(name));
++}

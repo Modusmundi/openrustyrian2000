@@ -13,7 +13,8 @@ use crate::game::{EXIT_FAILURE, Flow, Halt};
 use crate::logging::log_fatal;
 use crate::lvllib::{analyze_level, c_string};
 use crate::lvlmast::{
-    ENEMY_NUM, OPTION_NUM, PORT_NUM, POWER_NUM, SHIELD_NUM, SHIP_NUM, SPECIAL_NUM, WEAP_NUM,
+    ENEMY_END1, ENEMY_NUM, ENEMY_START2, OPTION_NUM, PORT_NUM, POWER_NUM, SHIELD_NUM, SHIP_NUM,
+    SPECIAL_NUM, WEAP_END1, WEAP_NUM, WEAP_START2,
 };
 use serde::{Deserialize, Serialize};
 use std::slice::from_mut as one;
@@ -22,7 +23,7 @@ use std::slice::from_mut as one;
 
 pub const FIRST_LEVEL: u8 = 1;
 pub const EPISODE_MAX: usize = 5;
-pub const EPISODE_AVAILABLE: usize = 4;
+pub const EPISODE_AVAILABLE: usize = 5;
 
 /// `JE_WeaponType`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -192,14 +193,15 @@ fn boxed<T: Clone, const N: usize>(v: T) -> Box<[T; N]> {
 /// Mutable globals of this module (rule R3).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct State {
-    #[serde(with = "crate::serde_big")]
-    pub weapon_port: JeWeaponPortType,
+    #[serde(with = "crate::serde_big::boxed")]
+    pub weapon_port: Box<JeWeaponPortType>,
     /// `[0..weapnum]`.
     #[serde(with = "crate::serde_big::boxed")]
     pub weapons: Box<[JeWeaponType; WEAP_NUM + 1]>,
     pub power_sys: JePowerType,
     pub ships: JeShipType,
     /// `[0..optionnum]`.
+    #[serde(with = "crate::serde_big")]
     pub options: [JeOptionType; OPTION_NUM + 1],
     pub shields: JeShieldType,
     #[serde(with = "crate::serde_big")]
@@ -223,7 +225,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State {
-            weapon_port: [JeWeaponPort::default(); PORT_NUM + 1],
+            weapon_port: boxed(JeWeaponPort::default()),
             weapons: boxed(JeWeaponType::default()),
             power_sys: [JePower::default(); POWER_NUM + 1],
             ships: [JeShip::default(); SHIP_NUM + 1],
@@ -317,7 +319,13 @@ pub fn je_load_item_dat(g: &mut Game) -> Flow {
     let e = &mut g.episodes;
     let f = &mut file;
 
-    for w in e.weapons.iter_mut() {
+    // Two weapon banks, `0..=WEAP_END1` and `WEAP_START2..=WEAP_NUM`.
+    let weapons_bounds = [(0, WEAP_END1), (WEAP_START2, WEAP_NUM)];
+    for w in weapons_bounds
+        .into_iter()
+        .flat_map(|(start, end)| start..end + 1)
+    {
+        let w = &mut e.weapons[w];
         file::file_read_u16_array(f, one(&mut w.drain));
         file::file_read_u8_array(f, one(&mut w.shotrepeat));
         file::file_read_u8_array(f, one(&mut w.multi));
@@ -403,7 +411,13 @@ pub fn je_load_item_dat(g: &mut Game) -> Flow {
         file::file_read_u16_array(f, one(&mut s.cost));
     }
 
-    for d in e.enemy_dat.iter_mut() {
+    // Two enemy banks, `0..=ENEMY_END1` and `ENEMY_START2..=ENEMY_NUM`.
+    let enemies_bounds = [(0, ENEMY_END1), (ENEMY_START2, ENEMY_NUM)];
+    for d in enemies_bounds
+        .into_iter()
+        .flat_map(|(start, end)| start..end + 1)
+    {
+        let d = &mut e.enemy_dat[d];
         file::file_read_u8_array(f, one(&mut d.ani));
         file::file_read_u8_array(f, &mut d.tur);
         file::file_read_u8_array(f, &mut d.freq);

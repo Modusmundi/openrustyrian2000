@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub xmas: bool,
+    pub override_xmas: bool,
 }
 
 /// Whether the local date is in December.

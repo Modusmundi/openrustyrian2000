@@ -348,7 +348,10 @@ fn any_special() -> impl Strategy<Value = (u8, u8, u16)> {
 proptest! {
     /// Shop and custom ships for both players, any generator; the custom
     /// ships' graphic numbers are kept in `1..=15` (C indexes `GR[tempW-1]`,
-    /// `varz.c:380`; divergence D-UB-VARZ-2 covers the rest).
+    /// `varz.c:380`; divergence D-UB-VARZ-2 covers the rest). Player 0's
+    /// custom ship uses an extra-shapes graphic (8..=15): C picks its sheet
+    /// from `ships[ship]` first, which for a custom ship reads past `ships`
+    /// (D-UB-VARZ-2; `out_of_table_item_reads_are_zero` checks the rest).
     #[test]
     fn je_get_ship_info_matches(
         frame in prop::sample::select(&FRAMES[..]),
@@ -358,6 +361,9 @@ proptest! {
         graphics in prop::collection::vec(1u8..=15, 10),
         still: (bool, bool),
     ) {
+        // UF-53: player 1's custom ship makes C read `ships[ship]` past the
+        // table, which the sanitized oracle aborts on by design.
+        prop_assume!(!(cfg!(ot_ref_sanitize) && ships.0 > 90));
         let d = fixture(frame, |g| {
             g.player.player[0].items.ship = ships.0;
             g.player.player[1].items.ship = ships.1;
@@ -365,6 +371,10 @@ proptest! {
             g.editship.extra_ships.copy_from_slice(&extra);
             for (k, &gr) in graphics.iter().enumerate() {
                 g.editship.extra_ships[k * 15] = gr;
+            }
+            if ships.0 > 90 {
+                let k = usize::from(ships.0 - 91) * 15;
+                g.editship.extra_ships[k] = 8 + g.editship.extra_ships[k] % 8;
             }
             // Ships without animation frames (none in the freeware data).
             for (s, still) in [(ships.0, still.0), (ships.1, still.1)] {
@@ -500,7 +510,7 @@ proptest! {
         used in prop::collection::vec(any::<bool>(), 200),
         rep_used in prop::collection::vec(any::<bool>(), 20),
         calls in prop::collection::vec(
-            (any::<i16>(), -40i16..230, any::<i16>(), prop_oneof![0i16..53, Just(98)], any::<bool>(), any::<bool>(), any::<bool>(), any::<u8>()),
+            (any::<i16>(), -40i16..230, any::<i16>(), prop_oneof![0i16..54, Just(98), Just(198)], any::<bool>(), any::<bool>(), any::<bool>(), any::<u8>()),
             1..20,
         ),
     ) {
@@ -532,12 +542,17 @@ proptest! {
         temp: u8,
         p in 0usize..=1,
         players in (player_values(), player_values()),
-        modes: (bool, bool, bool),
+        modes: (bool, bool, bool, bool),
     ) {
         let mut d = fixture(frame, |g| {
             tweak_player(g, 0, players.0);
             tweak_player(g, 1, players.1);
-            (g.config.two_player_mode, g.config.galaga_mode, g.config.you_are_cheating) = modes;
+            (
+                g.config.two_player_mode,
+                g.config.galaga_mode,
+                g.config.you_are_cheating,
+                g.config.timed_battle_mode,
+            ) = modes;
         });
         // SAFETY: a valid pointer to C's `player[p]`.
         let c = unsafe { b::JE_playerDamage(temp, &raw mut b::player[p]) };
@@ -615,7 +630,7 @@ proptest! {
 #[test]
 fn explosion_types_outside_the_table_set_nothing() {
     let mut d = Diff::new();
-    for t in [53i16, 97, 99, 255, -1, i16::MIN] {
+    for t in [54i16, 97, 99, 197, 255, -1, i16::MIN] {
         vz::je_setup_explosion(&mut d.game, 10, 10, 0, t, false, false);
     }
     assert_eq!(d.game.varz, State::default());
@@ -641,6 +656,12 @@ fn out_of_table_item_reads_are_zero() {
     vz::je_get_ship_info(&mut d.game);
     assert_eq!(d.game.player.player[0].armor, 0);
     assert_eq!(d.game.config.power_add, 0);
+    // A custom ship with a regular-sheet graphic: `ships[ship]` past the
+    // table reads as zero, so the regular ship sheet stays selected.
+    d.game.player.player[0].items.ship = 92;
+    d.game.editship.extra_ships[15] = 3;
+    vz::je_get_ship_info(&mut d.game);
+    assert_eq!(d.game.varz.ship_gr_ptr, Some(Sprite2Ref::SpriteSheet9));
 }
 
 /// Each function once from the frame-500 fixture, comparing the whole game

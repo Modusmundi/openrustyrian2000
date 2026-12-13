@@ -1,0 +1,108 @@
+ots 1
+# journey-mouse: opentyrian.cfg (seeded from journey-mouse.userdir) maps the mouse buttons:
+# left fires both sidekicks, right changes the rear mode, middle fires the main weapon. New
+# game, episode 1; buy a rear Multi-Cannon and a Satellite Marlo; Options, Mouse shows the
+# mapping; play level 1 with the mouse buttons only (the mouse is not moved).
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: Start New Game
+@8500 key-down RETURN
+@8560 key-up RETURN
+# Players: 1 Player Full Game
+@10300 key-down RETURN
+@10360 key-up RETURN
+# Episode 1: Escape
+@12100 key-down RETURN
+@12160 key-up RETURN
+# Difficulty: Normal
+@13900 key-down RETURN
+@13960 key-up RETURN
+# Game Menu: Upgrade Ship
+@15000 key-down DOWN
+@15060 key-up DOWN
+@15300 key-down DOWN
+@15360 key-up DOWN
+@15600 key-down RETURN
+@15660 key-up RETURN
+# Rear Gun: buy the Multi-Cannon (two rear modes)
+@16500 key-down DOWN
+@16560 key-up DOWN
+@16800 key-down DOWN
+@16860 key-up DOWN
+@17100 key-down RETURN
+@17160 key-up RETURN
+@17700 key-down UP
+@17760 key-up UP
+@18000 key-down UP
+@18060 key-up UP
+@18300 key-down UP
+@18360 key-up UP
+@18600 key-down RETURN
+@18660 key-up RETURN
+@18900 key-down RETURN
+@18960 key-up RETURN
+# Left Sidekick: buy a Satellite Marlo
+@19500 key-down DOWN
+@19560 key-up DOWN
+@19800 key-down DOWN
+@19860 key-up DOWN
+@20100 key-down DOWN
+@20160 key-up DOWN
+@20400 key-down RETURN
+@20460 key-up RETURN
+@21000 key-down UP
+@21060 key-up UP
+@21300 key-down RETURN
+@21360 key-up RETURN
+@21600 key-down RETURN
+@21660 key-up RETURN
+# Upgrade Ship: Done
+@22200 key-down DOWN
+@22260 key-up DOWN
+@22500 key-down DOWN
+@22560 key-up DOWN
+@22800 key-down RETURN
+@22860 key-up RETURN
+# Game Menu: Options, Mouse: shows the mapping read from opentyrian.cfg; Done
+@23700 key-down DOWN
+@23760 key-up DOWN
+@24000 key-down RETURN
+@24060 key-up RETURN
+@24900 key-down DOWN
+@24960 key-up DOWN
+@25200 key-down DOWN
+@25260 key-up DOWN
+@25500 key-down DOWN
+@25560 key-up DOWN
+@25800 key-down DOWN
+@25860 key-up DOWN
+@26100 key-down DOWN
+@26160 key-up DOWN
+@26400 key-down DOWN
+@26460 key-up DOWN
+@26700 key-down RETURN
+@26760 key-up RETURN
+@28200 key-down ESCAPE
+@28260 key-up ESCAPE
+@29300 key-down ESCAPE
+@29360 key-up ESCAPE
+# Game Menu: Start Level, Tyrian
+@30400 key-down DOWN
+@30460 key-up DOWN
+@30700 key-down RETURN
+@30760 key-up RETURN
+@31800 key-down RETURN
+@31860 key-up RETURN
+# level 1: the middle button fires the main weapon; the left button fires both sidekicks
+@36100 mouse-down 2
+@39100 mouse-up 2
+@40100 mouse-down 1
+@42100 mouse-up 1
+# the right button changes the rear mode, twice; then all three held together
+@43100 mouse-down 3
+@43200 mouse-up 3
+@45100 mouse-down 3
+@45200 mouse-up 3
+@46100 mouse-down 2
+@46100 mouse-down 1
+@49100 mouse-up 1
+@49100 mouse-up 2

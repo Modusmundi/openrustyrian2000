@@ -14,35 +14,35 @@ use crate::video::ScreenId;
 use serde::{Deserialize, Serialize};
 
 /// `MENU_MAX`.
-pub const MENU_MAX: usize = 14;
+pub const MENU_MAX: usize = 15;
 /// `DESTRUCT_MODES`.
 pub const DESTRUCT_MODES: usize = 5;
 /// `HELPTEXT_MISCTEXT_COUNT`.
-pub const HELPTEXT_MISCTEXT_COUNT: usize = 68;
+pub const HELPTEXT_MISCTEXT_COUNT: usize = 72;
 /// `HELPTEXT_MISCTEXTB_COUNT`.
-pub const HELPTEXT_MISCTEXTB_COUNT: usize = 5;
+pub const HELPTEXT_MISCTEXTB_COUNT: usize = 8;
 /// `HELPTEXT_MISCTEXTB_SIZE`.
-pub const HELPTEXT_MISCTEXTB_SIZE: usize = 11;
+pub const HELPTEXT_MISCTEXTB_SIZE: usize = 12;
 /// `HELPTEXT_MENUTEXT_SIZE`.
-pub const HELPTEXT_MENUTEXT_SIZE: usize = 21;
+pub const HELPTEXT_MENUTEXT_SIZE: usize = 29;
 /// `HELPTEXT_MAINMENUHELP_COUNT`.
-pub const HELPTEXT_MAINMENUHELP_COUNT: usize = 34;
+pub const HELPTEXT_MAINMENUHELP_COUNT: usize = 37;
 /// `HELPTEXT_NETWORKTEXT_COUNT`.
-pub const HELPTEXT_NETWORKTEXT_COUNT: usize = 4;
+pub const HELPTEXT_NETWORKTEXT_COUNT: usize = 5;
 /// `HELPTEXT_NETWORKTEXT_SIZE`.
-pub const HELPTEXT_NETWORKTEXT_SIZE: usize = 22;
+pub const HELPTEXT_NETWORKTEXT_SIZE: usize = 33;
 /// `HELPTEXT_SUPERSHIPS_COUNT`.
-pub const HELPTEXT_SUPERSHIPS_COUNT: usize = 11;
+pub const HELPTEXT_SUPERSHIPS_COUNT: usize = 13;
 /// `HELPTEXT_SPECIALNAME_COUNT`.
-pub const HELPTEXT_SPECIALNAME_COUNT: usize = 9;
+pub const HELPTEXT_SPECIALNAME_COUNT: usize = 11;
 /// `HELPTEXT_SHIPINFO_COUNT`.
-pub const HELPTEXT_SHIPINFO_COUNT: usize = 13;
+pub const HELPTEXT_SHIPINFO_COUNT: usize = 20;
 
 /// `menuHelp`: `[1..maxmenu, 1..11]`.
 pub const MENU_HELP: [[u8; 11]; MENU_MAX] = [
     [1, 34, 2, 3, 4, 5, 0, 0, 0, 0, 0],
     [6, 7, 8, 9, 10, 11, 11, 12, 0, 0, 0],
-    [13, 14, 15, 15, 16, 17, 12, 0, 0, 0, 0],
+    [13, 14, 15, 15, 16, 17, 35, 12, 0, 0, 0],
     [0; 11],
     [0; 11],
     [0; 11],
@@ -50,10 +50,11 @@ pub const MENU_HELP: [[u8; 11]; MENU_MAX] = [
     [0; 11],
     [0; 11],
     [4, 30, 30, 3, 5, 0, 0, 0, 0, 0, 0],
-    [0; 11],
+    [4, 37, 12, 0, 0, 0, 0, 0, 0, 0, 0],
     [16, 17, 15, 15, 12, 0, 0, 0, 0, 0, 0],
     [31, 31, 31, 31, 32, 12, 0, 0, 0, 0, 0],
     [4, 34, 3, 5, 0, 0, 0, 0, 0, 0, 0],
+    [35, 35, 35, 36, 12, 0, 0, 0, 0, 0, 0],
 ];
 
 /// `shipInfo`'s type, `char[13][2][256]`.
@@ -92,7 +93,8 @@ pub struct State {
     pub game_speed_text: [[u8; 13]; 5],
     /// `[1..3] of string [12]`.
     pub input_devices: [[u8; 13]; 3],
-    /// `[1..4] of string [20]`.
+    /// `[1..5] of string [32]`.
+    #[serde(with = "crate::serde_big::d2")]
     pub network_text: [[u8; HELPTEXT_NETWORKTEXT_SIZE]; HELPTEXT_NETWORKTEXT_COUNT],
     /// `[0..9] of string [20]`.
     pub difficulty_name_b: [[u8; 21]; 11],
@@ -113,6 +115,14 @@ pub struct State {
     pub ship_info: Box<ShipInfo>,
     /// `[0..14, 1..11] of string [17]`.
     pub menu_int: [[[u8; 18]; 11]; MENU_MAX + 1],
+    /// `[1..3] of string`.
+    #[serde(with = "crate::serde_big::d2")]
+    pub licensing_info: [[u8; 46]; 3],
+    /// `[1..6] of string`.
+    pub ordering_info: [[u8; 32]; 6],
+    /// `[1..6] of string`.
+    #[serde(with = "crate::serde_big::d2")]
+    pub super_tyrian_text: [[u8; 64]; 6],
 }
 
 impl Default for State {
@@ -147,6 +157,9 @@ impl Default for State {
                 .try_into()
                 .expect("13 rows"),
             menu_int: [[[0; 18]; 11]; MENU_MAX + 1],
+            licensing_info: [[0; 46]; 3],
+            ordering_info: [[0; 32]; 6],
+            super_tyrian_text: [[0; 64]; 6],
         }
     }
 }
@@ -231,7 +244,7 @@ const MENU_INT_ENTRIES: [u32; MENU_MAX + 1] = [
     u32::MAX,
     7,
     9,
-    8,
+    9,
     u32::MAX,
     u32::MAX,
     11,
@@ -240,10 +253,23 @@ const MENU_INT_ENTRIES: [u32; MENU_MAX + 1] = [
     u32::MAX,
     6,
     4,
-    6,
+    7,
     7,
     5,
+    6,
 ];
+
+/// `setup_entries`: strings per skipped setup block.
+const SETUP_ENTRIES: [u32; 10] = [10, 5, 4, 4, 5, 7, 7, 21, 3, 3];
+
+/// `strcpy(rows[dst], rows[src])`: the source string and its NUL (rows of one
+/// table share a size, and the loader always terminates them).
+fn strcpy_row<const N: usize>(rows: &mut [[u8; N]], dst: usize, src: usize) {
+    let s = rows[src];
+    let n = c_str(&s).len();
+    rows[dst][..n].copy_from_slice(&s[..n]);
+    rows[dst][n] = 0;
+}
 
 /// Reads a block: a skipped header string, `rows` strings, and (unless
 /// `trailer` is false) a skipped trailer string.
@@ -291,6 +317,11 @@ pub fn je_load_help_text(g: &mut Game) -> Flow {
     read_block(f, &mut h.menu_int[6][..menu(6)], true);
     /*Main Menu*/
     read_block(f, &mut h.menu_text, true);
+
+    // OpenTyrian2000 Override
+    strcpy_row(&mut h.menu_text, 6, 5);
+    strcpy_row(&mut h.menu_text, 5, 4);
+    h.menu_text[4][..6].copy_from_slice(b"Setup\0");
     /*Event text*/
     read_block(f, &mut h.outputs, true);
     /*Help topics*/
@@ -348,8 +379,30 @@ pub fn je_load_help_text(g: &mut Game) -> Flow {
         read_encrypted_string(f, Some(&mut info[1]));
     }
     read_encrypted_string(f, None);
-    /*Menu 12 - Network Options*/
-    read_block(f, &mut h.menu_int[14][..menu(14)], false);
+    /*Menu 14 - Super Tyrian*/
+    read_block(f, &mut h.menu_int[14][..menu(14)], true);
+    /*Timed Battle Planets*/
+    read_block(f, &mut m.timed_battle_name, true);
+    /*Setup entries, skipped since we don't use them*/
+    for entries in SETUP_ENTRIES {
+        read_encrypted_string(f, None);
+        for _ in 0..entries {
+            read_encrypted_string(f, None);
+        }
+        read_encrypted_string(f, None);
+    }
+    /*Menu 15 - Mouse Settings*/
+    read_block(f, &mut h.menu_int[15][..menu(15)], true);
+    /*Tyrian Licensing Info*/
+    read_block(f, &mut h.licensing_info, true);
+    /*Default High Score Names*/
+    read_block(f, &mut g.config.default_high_score_names, true);
+    /*Default Team Names*/
+    read_block(f, &mut g.config.default_team_names, true);
+    /*Ordering Info?*/
+    read_block(f, &mut h.ordering_info, true);
+    /*Super Tyrian text*/
+    read_block(f, &mut h.super_tyrian_text, false);
 
     if file.error {
         let message = format!(

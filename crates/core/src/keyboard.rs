@@ -80,6 +80,7 @@ pub struct State {
     /// `mouseY`.
     pub mouse_y: i32,
     pub mouse_buttons_down: u8,
+    pub mouse_pressed: [bool; 4],
     pub mouse_inputs: [MouseInput; 4],
     pub mouse_inputs_front: usize,
     pub mouse_inputs_back: usize,
@@ -106,6 +107,7 @@ impl Default for State {
             mouse_x: 0,
             mouse_y: 0,
             mouse_buttons_down: 0,
+            mouse_pressed: [false; 4],
             mouse_inputs: [MouseInput::default(); 4],
             mouse_inputs_front: 0,
             mouse_inputs_back: 0,
@@ -453,6 +455,9 @@ pub fn handle_sdl_events(g: &mut Game) -> Flow {
                 k.mouse_buttons_down = (i32::from(k.mouse_buttons_down) | sdl_button(button)) as u8;
 
                 g.mouse.mouse_inactive = false;
+
+                // fall through
+                map_mouse_button(g, button, true);
             }
             Event::MouseButtonUp { button, x, y } => {
                 let (mut bx, mut by) = (x, y);
@@ -460,6 +465,8 @@ pub fn handle_sdl_events(g: &mut Game) -> Flow {
 
                 g.keyboard.mouse_buttons_down =
                     (i32::from(g.keyboard.mouse_buttons_down) & !sdl_button(button)) as u8;
+
+                map_mouse_button(g, button, false);
             }
             Event::Quit => {
                 return Err(Halt { code: 0 });
@@ -467,6 +474,36 @@ pub fn handle_sdl_events(g: &mut Game) -> Flow {
         }
     }
     Ok(())
+}
+
+/// The tail of `handleSdlEvents`' `SDL_MOUSEBUTTONUP` case, shared by
+/// `SDL_MOUSEBUTTONDOWN` through its fall-through: the button's
+/// `mouseSettings` action sets `mouse_pressed`.
+fn map_mouse_button(g: &mut Game, button: u8, mousedown: bool) {
+    let which_mb = match button {
+        1 => 0, // SDL_BUTTON_LEFT
+        3 => 1, // SDL_BUTTON_RIGHT
+        2 => 2, // SDL_BUTTON_MIDDLE
+        _ => return,
+    };
+
+    let pressed = &mut g.keyboard.mouse_pressed;
+    match g.config.mouse_settings[which_mb] {
+        // Fire Main Weapons
+        1 => pressed[0] = mousedown,
+        // Fire Left Sidekick
+        2 => pressed[1] = mousedown,
+        // Fire Right Sidekick
+        3 => pressed[2] = mousedown,
+        // Fire BOTH Sidekicks
+        4 => {
+            pressed[1] = mousedown;
+            pressed[2] = mousedown;
+        }
+        // Change Rear Mode
+        5 => pressed[3] = mousedown,
+        _ => {}
+    }
 }
 
 #[doc(alias = "hasInput")]

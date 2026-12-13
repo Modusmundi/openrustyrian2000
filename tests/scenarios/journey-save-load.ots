@@ -1,5 +1,6 @@
 ots 1
-# journey-save-load: new game, buy a Multi-Cannon, save to slot 1, quit to the title, load slot 1.
+# journey-save-load: new game, buy a Multi-Cannon, save to slot 1 (confirming in T2K's
+# "Are you sure you want to Save?" dialog), quit to the title, load slot 1.
 # Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
 # title: Start New Game
 @8500 key-down RETURN
@@ -50,29 +51,36 @@ ots 1
 # Save: slot 1
 @22500 key-down RETURN
 @22560 key-up RETURN
-# Save name: PARITY, then RETURN saves
+# Save name: PARITY, then RETURN asks for confirmation
 @23400 text "PARITY"
 @23800 key-down RETURN
 @23860 key-up RETURN
+# Are you sure you want to Save?: Left selects Cancel, Left OK again, RETURN saves
+@24600 key-down LEFT
+@24660 key-up LEFT
+@24900 key-down LEFT
+@24960 key-up LEFT
+@25200 key-down RETURN
+@25260 key-up RETURN
 # Save: Escape back to Options, Escape to Game Menu
-@24900 key-down ESCAPE
-@24960 key-up ESCAPE
-@25800 key-down ESCAPE
-@25860 key-up ESCAPE
+@26300 key-down ESCAPE
+@26360 key-up ESCAPE
+@27200 key-down ESCAPE
+@27260 key-up ESCAPE
 # Game Menu: Quit Game, confirm
-@26700 key-down DOWN
-@26760 key-up DOWN
-@27000 key-down DOWN
-@27060 key-up DOWN
-@27300 key-down RETURN
-@27360 key-up RETURN
-@28400 key-down RETURN
-@28460 key-up RETURN
+@28100 key-down DOWN
+@28160 key-up DOWN
+@28400 key-down DOWN
+@28460 key-up DOWN
+@28700 key-down RETURN
+@28760 key-up RETURN
+@29800 key-down RETURN
+@29860 key-up RETURN
 # title: Load Game
-@31200 key-down DOWN
-@31260 key-up DOWN
-@31500 key-down RETURN
-@31560 key-up RETURN
-# Load: slot 1
-@33300 key-down RETURN
-@33360 key-up RETURN
+@32600 key-down DOWN
+@32660 key-up DOWN
+@32900 key-down RETURN
+@32960 key-up RETURN
+# Load: slot 1 (the Game Menu is back at ~35.5 s)
+@34700 key-down RETURN
+@34760 key-up RETURN

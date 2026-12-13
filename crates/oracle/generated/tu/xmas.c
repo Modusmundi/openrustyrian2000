@@ -2,3 +2,4 @@
 #include "../../../../vendor/opentyrian/src/xmas.c"
 
 void *ot_sv_xmas_xmas(void) { return (void *)&xmas; }
+void *ot_sv_xmas_override_xmas(void) { return (void *)&override_xmas; }

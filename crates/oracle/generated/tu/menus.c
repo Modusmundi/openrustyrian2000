@@ -4,3 +4,4 @@
 void *ot_sv_menus_episode_name(void) { return (void *)&episode_name; }
 void *ot_sv_menus_difficulty_name(void) { return (void *)&difficulty_name; }
 void *ot_sv_menus_gameplay_name(void) { return (void *)&gameplay_name; }
+void *ot_sv_menus_timed_battle_name(void) { return (void *)&timed_battle_name; }

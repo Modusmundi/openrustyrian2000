@@ -1,0 +1,51 @@
+ots 1
+# journey-highscores: the title's High Scores screen, all eight T2K pages (episodes 1-5 and the
+# three Timed Battle tables) with the arrow keys and the mouse; leave with the right mouse button
+# and with Escape.
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: High Scores (Down x2); the Episode 1 page
+@8500 key-down DOWN
+@8560 key-up DOWN
+@8800 key-down DOWN
+@8860 key-up DOWN
+@9100 key-down RETURN
+@9160 key-up RETURN
+# Right x7: Episodes 2-5, then the three Timed Battle pages (Deliani, Space Station, Savara)
+@11000 key-down RIGHT
+@11060 key-up RIGHT
+@12000 key-down RIGHT
+@12060 key-up RIGHT
+@13000 key-down RIGHT
+@13060 key-up RIGHT
+@14000 key-down RIGHT
+@14060 key-up RIGHT
+@15000 key-down RIGHT
+@15060 key-up RIGHT
+@16000 key-down RIGHT
+@16060 key-up RIGHT
+@17000 key-down RIGHT
+@17060 key-up RIGHT
+# Right wraps to Episode 1; Left wraps back to the last Timed Battle page
+@18000 key-down RIGHT
+@18060 key-up RIGHT
+@19000 key-down LEFT
+@19060 key-up LEFT
+# mouse: click the left arrow (game x 83-106, y >= 179): Space Station; then the right arrow
+# (x 213-236): Savara. Mouse positions are window pixels (640x400, Scale2x): twice the game's.
+@20000 mouse-move 190 372
+@20300 mouse-down 1
+@20360 mouse-up 1
+@21360 mouse-move 450 372
+@21660 mouse-down 1
+@21720 mouse-up 1
+# the right arrow is hidden on the last page: clicking there does nothing
+@22720 mouse-down 1
+@22780 mouse-up 1
+# right mouse button: back to the title
+@23780 mouse-down 3
+@23840 mouse-up 3
+# High Scores again, Escape leaves
+@26340 key-down RETURN
+@26400 key-up RETURN
+@28640 key-down ESCAPE
+@28700 key-up ESCAPE

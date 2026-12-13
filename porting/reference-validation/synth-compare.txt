@@ -1,0 +1,288 @@
+=== nat batch1
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 3344/3344)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 3344/3344)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 3344/3344)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-nat-fork-batch1-a ASTEROID1  ep1 file1   frames=333   events 49/481 t2k={} alive_at_end=0
+out/synth-nat-fork-batch1-a BUBBLES    ep1 file4   frames=320   events 71/240 t2k={} alive_at_end=0
+out/synth-nat-fork-batch1-a SOH        ep1 file13  frames=581   events 73/379 t2k={} alive_at_end=0
+out/synth-nat-fork-batch1-a TORM       ep2 file1   frames=610   events 182/1752 t2k={} alive_at_end=0
+out/synth-nat-fork-batch1-a GYGES      ep2 file2   frames=1480  events 276/829 t2k={} alive_at_end=0
+=== nat batch2
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 3523/3523)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 3523/3523)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 3523/3523)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-nat-fork-batch2-a GEM        ep2 file7   frames=880   events 62/610 t2k={} alive_at_end=0
+out/synth-nat-fork-batch2-a GAUNTLET   ep3 file3   frames=348   events 127/1025 t2k={} alive_at_end=0
+out/synth-nat-fork-batch2-a STARGATE   ep3 file7   frames=393   events 46/672 t2k={} alive_at_end=0
+out/synth-nat-fork-batch2-a FLEET      ep3 file6   frames=381   events 130/2259 t2k={} alive_at_end=0
+out/synth-nat-fork-batch2-a SURFACE    ep4 file4   frames=1501  events 279/904 t2k={} alive_at_end=0
+=== nat batch3
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 4658/4658)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 4658/4658)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 4658/4658)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-nat-fork-batch3-a CORE       ep4 file5   frames=2991  events 214/676 t2k={} alive_at_end=0
+out/synth-nat-fork-batch3-a BRAINIAC   ep4 file15  frames=590   events 98/1969 t2k={} alive_at_end=0
+out/synth-nat-fork-batch3-a SQUADRON   ep4 file18  frames=162   events 572/595 t2k={} alive_at_end=0
+out/synth-nat-fork-batch3-a ASTEROIDS  ep5 file5   frames=695   events 139/514 t2k={} alive_at_end=0
+out/synth-nat-fork-batch3-a SAVARA     ep5 file4   frames=200   events 34/983 t2k={84: 1} alive_at_end=0
+=== nat batch4
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 6561/6561)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 6561/6561)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 6561/6561)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-nat-fork-batch4-a MINERS     ep5 file6   frames=1094  events 392/1442 t2k={58: 1} alive_at_end=0
+out/synth-nat-fork-batch4-a CORAL      ep5 file7   frames=424   events 73/894 t2k={} alive_at_end=0
+out/synth-nat-fork-batch4-a FRUIT      ep5 file8   frames=807   events 170/845 t2k={} alive_at_end=0
+out/synth-nat-fork-batch4-a STATION    ep5 file3   frames=201   events 53/1000 t2k={84: 1} alive_at_end=0
+out/synth-nat-fork-batch4-a TYRIAN     ep1 file9   frames=4015  events 561/1010 t2k={} alive_at_end=0
+=== inv batch1
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 29381/29381)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 29381/29381)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 29381/29381)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-inv-fork-batch1-a ASTEROID1  ep1 file1   frames=7101  events 442/481 t2k={} alive_at_end=1
+out/synth-inv-fork-batch1-a BUBBLES    ep1 file4   frames=3278  events 222/240 t2k={} alive_at_end=1
+out/synth-inv-fork-batch1-a SOH        ep1 file13  frames=4847  events 379/379 t2k={} alive_at_end=1
+out/synth-inv-fork-batch1-a TORM       ep2 file1   frames=7058  events 1665/1752 t2k={} alive_at_end=1
+out/synth-inv-fork-batch1-a GYGES      ep2 file2   frames=7077  events 825/829 t2k={} alive_at_end=1
+=== inv batch2
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 31352/31352)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 31352/31352)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 31352/31352)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-inv-fork-batch2-a GEM        ep2 file7   frames=7053  events 533/610 t2k={} alive_at_end=1
+out/synth-inv-fork-batch2-a GAUNTLET   ep3 file3   frames=3049  events 1019/1025 t2k={} alive_at_end=1
+out/synth-inv-fork-batch2-a STARGATE   ep3 file7   frames=7125  events 671/672 t2k={} alive_at_end=1
+out/synth-inv-fork-batch2-a FLEET      ep3 file6   frames=7063  events 2256/2259 t2k={} alive_at_end=1
+out/synth-inv-fork-batch2-a SURFACE    ep4 file4   frames=7042  events 898/904 t2k={} alive_at_end=1
+=== inv batch3
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 32702/32702)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 32702/32702)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 32702/32702)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-inv-fork-batch3-a CORE       ep4 file5   frames=7062  events 532/676 t2k={} alive_at_end=1
+out/synth-inv-fork-batch3-a BRAINIAC   ep4 file15  frames=7100  events 1082/1969 t2k={} alive_at_end=1
+out/synth-inv-fork-batch3-a SQUADRON   ep4 file18  frames=7102  events 589/595 t2k={99: 7} alive_at_end=1
+out/synth-inv-fork-batch3-a ASTEROIDS  ep5 file5   frames=4335  events 514/514 t2k={} alive_at_end=1
+out/synth-inv-fork-batch3-a SAVARA     ep5 file4   frames=7083  events 901/983 t2k={83: 1, 84: 1} alive_at_end=1
+=== inv batch4
+fork vs ref:
+  file opentyrian.cfg: identical (fork len=450 hash=f335bce2)
+  file tyrian.cfg: DIFFER (fork len=28 hash=c1429e16; ref len=28 hash=d9f42e31)
+  file tyrian.sav: identical (fork len=4722 hash=55087f4c)
+  level    identical (fork/ref entries 30904/30904)
+  items    identical (fork/ref entries 5/5)
+  hiscore  identical (fork/ref entries 0/0)
+  labels   identical (fork/ref entries 10/10)
+  sim      identical (fork/ref entries 0/0, common prefix)
+  halt     identical (fork/ref entries 1/1)
+fork run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=c1429e16)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 30904/30904)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+ref run a vs b:
+  file opentyrian.cfg: identical (a len=450 hash=f335bce2)
+  file tyrian.cfg: identical (a len=28 hash=d9f42e31)
+  file tyrian.sav: identical (a len=4722 hash=55087f4c)
+  level    identical (a/b entries 30904/30904)
+  items    identical (a/b entries 5/5)
+  hiscore  identical (a/b entries 0/0)
+  labels   identical (a/b entries 10/10)
+  sim      identical (a/b entries 0/0, common prefix)
+  halt     identical (a/b entries 1/1)
+out/synth-inv-fork-batch4-a MINERS     ep5 file6   frames=4996  events 1442/1442 t2k={58: 2} alive_at_end=1
+out/synth-inv-fork-batch4-a CORAL      ep5 file7   frames=7116  events 892/894 t2k={58: 67, 59: 13, 68: 6} alive_at_end=1
+out/synth-inv-fork-batch4-a FRUIT      ep5 file8   frames=6956  events 836/845 t2k={58: 20} alive_at_end=1
+out/synth-inv-fork-batch4-a STATION    ep5 file3   frames=4740  events 989/1000 t2k={84: 1, 85: 9} alive_at_end=1
+out/synth-inv-fork-batch4-a TYRIAN     ep1 file9   frames=7076  events 894/1010 t2k={} alive_at_end=1

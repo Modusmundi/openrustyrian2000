@@ -74,7 +74,7 @@ fn check(dir: &Path, name: &str, vga: ScreenId) -> (Option<i32>, Result<(), Halt
     (c, r)
 }
 
-/// Every PCX picture in the freeware data.
+/// Every PCX picture in the Tyrian 2000 data (`shipedit.pcx`, `tshp2.pcx`).
 #[test]
 fn je_load_pcx_matches_on_every_pcx() {
     let mut names: Vec<String> = std::fs::read_dir(data_dir())
@@ -83,7 +83,7 @@ fn je_load_pcx_matches_on_every_pcx() {
         .filter(|n| n.ends_with(".pcx"))
         .collect();
     names.sort();
-    assert!(names.len() >= 8, "{names:?}");
+    assert!(names.len() >= 2, "{names:?}");
     for (k, name) in names.iter().enumerate() {
         let vga = [
             ScreenId::VgaScreenSeg,

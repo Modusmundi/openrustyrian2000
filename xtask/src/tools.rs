@@ -5,8 +5,10 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Pinned upstream commit; `gen-oracle` refuses to run against anything else.
-pub const UPSTREAM_COMMIT: &str = "26e40a2012903812f16aae5dd6af2be50b96b5cb";
+/// Pinned C reference commit (OpenTyrian2000 on upstream 26e40a2, branch
+/// `t2k-26e40a2` of Modusmundi/opentyrian2000); `gen-oracle` refuses to run
+/// against anything else.
+pub const UPSTREAM_COMMIT: &str = "615827d38b50cb9a1632d5b62786a785981989ee";
 
 pub fn repo_root() -> Result<PathBuf> {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));

@@ -12,6 +12,7 @@ void *ot_sv_keyboard_keyboardInputsCount(void) { return (void *)&keyboardInputsC
 void *ot_sv_keyboard_mouseX(void) { return (void *)&mouseX; }
 void *ot_sv_keyboard_mouseY(void) { return (void *)&mouseY; }
 void *ot_sv_keyboard_mouseButtonsDown(void) { return (void *)&mouseButtonsDown; }
+void *ot_sv_keyboard_mouse_pressed(void) { return (void *)&mouse_pressed; }
 void *ot_sv_keyboard_mouseInputs(void) { return (void *)&mouseInputs; }
 void *ot_sv_keyboard_mouseInputsFront(void) { return (void *)&mouseInputsFront; }
 void *ot_sv_keyboard_mouseInputsBack(void) { return (void *)&mouseInputsBack; }

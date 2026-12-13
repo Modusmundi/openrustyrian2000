@@ -15,7 +15,6 @@ fn mirror_round_trip() {
     let _d = Diff::new();
     let mut s = State {
         has_mouse: false,
-        mouse_has_three_buttons: false,
         mouse_inactive: false,
         mouse_cursor: 3,
         mouse_grab_x: 301,

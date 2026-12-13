@@ -1,0 +1,117 @@
+## determinism
+fork-demos   a vs b: identical
+ref-demos    a vs b: identical
+fork-noseed  a vs b: identical
+## per demo, fork vs ref
+demo.1: frames fork=6634 ref=6634; fork vs ref first differing line: 5 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): ri=575->ri=400 rn=c0826621->rn=6cf655c8
+demo.2: frames fork=4988 ref=4988; fork vs ref first differing line: 5 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): ri=43->ri=400 rn=ce67abf3->rn=6cf655c8
+demo.3: frames fork=2193 ref=2193; fork vs ref first differing line: 4 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=18352->cash=18452
+demo.4: frames fork=1734 ref=1734; fork vs ref first differing line: 4 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=23787->cash=23962
+demo.5: frames fork=2982 ref=2982; fork vs ref first differing line: 4 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=30212->cash=30262
+## HALT lines
+fork-demos-a/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+fork-demos-b/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+fork-files-from-ref/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+fork-files/state.txt:HALT demos=0 ri=175 xh=61413101 rn=83da0a3b
+fork-files2/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+fork-noseed-a/state.txt:HALT demos=5 ri=7 xh=94f3fafc rn=cbdd9bd7
+fork-noseed-b/state.txt:HALT demos=5 ri=7 xh=94f3fafc rn=cbdd9bd7
+ref-demos-a/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+ref-demos-b/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+ref-files-from-fork/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+ref-files/state.txt:HALT demos=0 ri=175 xh=61413101 rn=83da0a3b
+ref-files2/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+sess-s1-shop-fork-a/state.txt:HALT demos=0 ri=462 xh=2a86bdab rn=8765e8c5
+sess-s1-shop-fork-b/state.txt:HALT demos=0 ri=462 xh=2a86bdab rn=8765e8c5
+sess-s1-shop-ref-a/state.txt:HALT demos=0 ri=462 xh=2a86bdab rn=8765e8c5
+sess-s1-shop-ref-b/state.txt:HALT demos=0 ri=462 xh=2a86bdab rn=8765e8c5
+sess-s2-timed-1-fork-a/state.txt:HALT demos=0 ri=32 xh=80bac912 rn=2416661c
+sess-s2-timed-1-fork-b/state.txt:HALT demos=0 ri=32 xh=80bac912 rn=2416661c
+sess-s2-timed-1-ref-a/state.txt:HALT demos=0 ri=196 xh=9aa55a52 rn=82856851
+sess-s2-timed-1-ref-b/state.txt:HALT demos=0 ri=196 xh=9aa55a52 rn=82856851
+sess-s2-timed-2-fork-a/state.txt:HALT demos=0 ri=159 xh=9858fac8 rn=11fbd99c
+sess-s2-timed-2-fork-b/state.txt:HALT demos=0 ri=159 xh=9858fac8 rn=11fbd99c
+sess-s2-timed-2-ref-a/state.txt:HALT demos=0 ri=198 xh=3209ad4d rn=1455744b
+sess-s2-timed-2-ref-b/state.txt:HALT demos=0 ri=198 xh=3209ad4d rn=1455744b
+sess-s2-timed-3-fork-a/state.txt:HALT demos=0 ri=53 xh=dd68f973 rn=3d30f3c3
+sess-s2-timed-3-fork-b/state.txt:HALT demos=0 ri=53 xh=dd68f973 rn=3d30f3c3
+sess-s2-timed-3-ref-a/state.txt:HALT demos=0 ri=53 xh=dd68f973 rn=3d30f3c3
+sess-s2-timed-3-ref-b/state.txt:HALT demos=0 ri=53 xh=dd68f973 rn=3d30f3c3
+sess-s3-sa-lizard-fork-a/state.txt:HALT demos=0 ri=241 xh=3b8af8ab rn=355c13a2
+sess-s3-sa-lizard-fork-b/state.txt:HALT demos=0 ri=241 xh=3b8af8ab rn=355c13a2
+sess-s3-sa-lizard-ref-a/state.txt:HALT demos=0 ri=241 xh=3b8af8ab rn=355c13a2
+sess-s3-sa-lizard-ref-b/state.txt:HALT demos=0 ri=241 xh=3b8af8ab rn=355c13a2
+sess-s3-sa-nortshipz-fork-a/state.txt:HALT demos=0 ri=199 xh=c97e49de rn=3bea3833
+sess-s3-sa-nortshipz-fork-b/state.txt:HALT demos=0 ri=199 xh=c97e49de rn=3bea3833
+sess-s3-sa-nortshipz-ref-a/state.txt:HALT demos=0 ri=199 xh=c97e49de rn=3bea3833
+sess-s3-sa-nortshipz-ref-b/state.txt:HALT demos=0 ri=199 xh=c97e49de rn=3bea3833
+sess-s3-sa-pretzel-fork-a/state.txt:HALT demos=0 ri=267 xh=565ea494 rn=cf2d8d76
+sess-s3-sa-pretzel-fork-b/state.txt:HALT demos=0 ri=267 xh=565ea494 rn=cf2d8d76
+sess-s3-sa-pretzel-ref-a/state.txt:HALT demos=0 ri=267 xh=565ea494 rn=cf2d8d76
+sess-s3-sa-pretzel-ref-b/state.txt:HALT demos=0 ri=267 xh=565ea494 rn=cf2d8d76
+sess-s3-supertyrian-fork-a/state.txt:HALT demos=0 ri=231 xh=a477216f rn=5cf9c080
+sess-s3-supertyrian-fork-b/state.txt:HALT demos=0 ri=231 xh=a477216f rn=5cf9c080
+sess-s3-supertyrian-ref-a/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s3-supertyrian-ref-b/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s4-2p-arcade-fork-a/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s4-2p-arcade-fork-b/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s4-2p-arcade-ref-a/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s4-2p-arcade-ref-b/state.txt:HALT demos=0 ri=237 xh=ac93d3c4 rn=d113da50
+sess-s5-specs-sim-fork-a/state.txt:HALT demos=0 ri=351 xh=371570f1 rn=e84e9097
+sess-s5-specs-sim-fork-b/state.txt:HALT demos=0 ri=351 xh=371570f1 rn=e84e9097
+sess-s5-specs-sim-ref-a/state.txt:HALT demos=0 ri=351 xh=371570f1 rn=e84e9097
+sess-s5-specs-sim-ref-b/state.txt:HALT demos=0 ri=351 xh=371570f1 rn=e84e9097
+synth-inv-fork-batch1-a/state.txt:HALT demos=5 ri=240 xh=f8dc8177 rn=c4c77130
+synth-inv-fork-batch1-b/state.txt:HALT demos=5 ri=240 xh=f8dc8177 rn=c4c77130
+synth-inv-fork-batch2-a/state.txt:HALT demos=5 ri=225 xh=a6af1a4e rn=044570d6
+synth-inv-fork-batch2-b/state.txt:HALT demos=5 ri=225 xh=a6af1a4e rn=044570d6
+synth-inv-fork-batch3-a/state.txt:HALT demos=5 ri=92 xh=610be0b0 rn=7cd84b50
+synth-inv-fork-batch3-b/state.txt:HALT demos=5 ri=92 xh=610be0b0 rn=7cd84b50
+synth-inv-fork-batch4-a/state.txt:HALT demos=5 ri=379 xh=f75466bd rn=cc4c4be5
+synth-inv-fork-batch4-b/state.txt:HALT demos=5 ri=379 xh=f75466bd rn=cc4c4be5
+synth-inv-ref-batch1-a/state.txt:HALT demos=5 ri=240 xh=f8dc8177 rn=c4c77130
+synth-inv-ref-batch1-b/state.txt:HALT demos=5 ri=240 xh=f8dc8177 rn=c4c77130
+synth-inv-ref-batch2-a/state.txt:HALT demos=5 ri=225 xh=a6af1a4e rn=044570d6
+synth-inv-ref-batch2-b/state.txt:HALT demos=5 ri=225 xh=a6af1a4e rn=044570d6
+synth-inv-ref-batch3-a/state.txt:HALT demos=5 ri=92 xh=610be0b0 rn=7cd84b50
+synth-inv-ref-batch3-b/state.txt:HALT demos=5 ri=92 xh=610be0b0 rn=7cd84b50
+synth-inv-ref-batch4-a/state.txt:HALT demos=5 ri=379 xh=f75466bd rn=cc4c4be5
+synth-inv-ref-batch4-b/state.txt:HALT demos=5 ri=379 xh=f75466bd rn=cc4c4be5
+synth-nat-fork-batch1-a/state.txt:HALT demos=5 ri=448 xh=d94be9c4 rn=08d4f37c
+synth-nat-fork-batch1-b/state.txt:HALT demos=5 ri=448 xh=d94be9c4 rn=08d4f37c
+synth-nat-fork-batch2-a/state.txt:HALT demos=5 ri=194 xh=524d6eb8 rn=78b63dda
+synth-nat-fork-batch2-b/state.txt:HALT demos=5 ri=194 xh=524d6eb8 rn=78b63dda
+synth-nat-fork-batch3-a/state.txt:HALT demos=5 ri=361 xh=9c476222 rn=c2cca078
+synth-nat-fork-batch3-b/state.txt:HALT demos=5 ri=361 xh=9c476222 rn=c2cca078
+synth-nat-fork-batch4-a/state.txt:HALT demos=5 ri=614 xh=4ab18ee6 rn=ab615061
+synth-nat-fork-batch4-b/state.txt:HALT demos=5 ri=614 xh=4ab18ee6 rn=ab615061
+synth-nat-ref-batch1-a/state.txt:HALT demos=5 ri=448 xh=d94be9c4 rn=08d4f37c
+synth-nat-ref-batch1-b/state.txt:HALT demos=5 ri=448 xh=d94be9c4 rn=08d4f37c
+synth-nat-ref-batch2-a/state.txt:HALT demos=5 ri=194 xh=524d6eb8 rn=78b63dda
+synth-nat-ref-batch2-b/state.txt:HALT demos=5 ri=194 xh=524d6eb8 rn=78b63dda
+synth-nat-ref-batch3-a/state.txt:HALT demos=5 ri=361 xh=9c476222 rn=c2cca078
+synth-nat-ref-batch3-b/state.txt:HALT demos=5 ri=361 xh=9c476222 rn=c2cca078
+synth-nat-ref-batch4-a/state.txt:HALT demos=5 ri=614 xh=4ab18ee6 rn=ab615061
+synth-nat-ref-batch4-b/state.txt:HALT demos=5 ri=614 xh=4ab18ee6 rn=ab615061
+## user files fork vs ref (clean first run)
+tyrian.cfg:  15 277 337; 17 277 337; 19 1 0; 20 2 0;
+tyrian.sav: identical
+opentyrian.cfg: identical
+## user files changed by a second run (cmp -l before after)
+fork-files2 tyrian.cfg: unchanged
+fork-files2 tyrian.sav:  2497 113 150; 2501 201 144;
+fork-files2 opentyrian.cfg: unchanged
+ref-files2 tyrian.cfg:  4 0 1;
+ref-files2 tyrian.sav: unchanged
+ref-files2 opentyrian.cfg: unchanged
+ref-files-from-fork tyrian.cfg:  4 0 1;
+ref-files-from-fork tyrian.sav: unchanged
+ref-files-from-fork opentyrian.cfg: unchanged
+fork-files-from-ref tyrian.cfg: unchanged
+fork-files-from-ref tyrian.sav:  2497 113 150; 2501 201 144;
+fork-files-from-ref opentyrian.cfg: unchanged

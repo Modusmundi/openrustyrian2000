@@ -6,7 +6,8 @@
 
 use crate::backgrnd::{initialize_starfield, update_and_draw_starfield};
 use crate::config::{
-    DEFAULT_KEY_SETTINGS, SAVE_FILES_NUM, SHOT_LEFT_SIDEKICK, SHOT_RIGHT_SIDEKICK,
+    DEFAULT_KEY_SETTINGS, DEFAULT_MOUSE_SETTINGS, SAVE_FILES_NUM, SHOT_LEFT_SIDEKICK,
+    SHOT_RIGHT_SIDEKICK,
 };
 use crate::file;
 use crate::fonthand::{self, c_str};
@@ -22,7 +23,7 @@ use crate::pcxmast::FACEPAL;
 use crate::player::{FRONT_WEAPON, LEFT_SIDEKICK, PlayerItems, REAR_WEAPON, RIGHT_SIDEKICK};
 use crate::sdl::upper_blit;
 use crate::shots::{player_shot_create, simulate_player_shots};
-use crate::sndmast::{S_CLICK, S_CURSOR, S_SPRING};
+use crate::sndmast::{S_CLICK, S_CURSOR, S_SELECT, S_SPRING};
 use crate::sndmast::{S_CLINK, S_ITEM};
 use crate::sprite::{
     self, FACE_SHAPES, FONT_SHAPES, OPTION_SHAPES, PLANET_SHAPES, SMALL_FONT_SHAPES, TINY_FONT,
@@ -53,6 +54,8 @@ pub const MENU_1_PLAYER_ARCADE: u8 = 10;
 pub const MENU_LIMITED_OPTIONS: u8 = 11;
 pub const MENU_JOYSTICK_CONFIG: u8 = 12;
 pub const MENU_SUPER_TYRIAN: u8 = 13;
+/// `MENU_MOUSE_CONFIG` (Tyrian 2000).
+pub const MENU_MOUSE_CONFIG: u8 = 14;
 
 /// `JE_MenuChoiceType`.
 pub type JeMenuChoiceType = [u8; MENU_MAX];
@@ -85,7 +88,7 @@ impl Default for CubeStruct {
 pub const MENU_CHOICES_DEFAULT: JeMenuChoiceType = [
     7,
     9,
-    8,
+    9,
     0,
     0,
     11,
@@ -97,9 +100,10 @@ pub const MENU_CHOICES_DEFAULT: JeMenuChoiceType = [
     6,
     7,
     5,
+    6,
 ];
 /// `menuEsc`.
-pub const MENU_ESC: [u8; MENU_MAX] = [0, 1, 1, 1, 2, 3, 3, 1, 8, 0, 0, 11, 3, 0];
+pub const MENU_ESC: [u8; MENU_MAX] = [0, 1, 1, 1, 2, 3, 3, 1, 8, 0, 0, 11, 3, 0, 2];
 /// `itemAvailMap`.
 pub const ITEM_AVAIL_MAP: [u8; 7] = [1, 2, 3, 9, 4, 6, 7];
 /// `planetX`.
@@ -158,6 +162,7 @@ pub struct State {
     pub planet_dots: [u8; 5],
     pub planet_dot_x: [[i16; 10]; 5],
     pub planet_dot_y: [[i16; 10]; 5],
+    pub weapon_sim_time: u8,
     pub old_items: [PlayerItems; 2],
     #[serde(with = "crate::serde_big::boxed")]
     pub cube: Box<[CubeStruct; 4]>,
@@ -204,6 +209,7 @@ impl Default for State {
             planet_dots: [0; 5],
             planet_dot_x: [[0; 10]; 5],
             planet_dot_y: [[0; 10]; 5],
+            weapon_sim_time: 0,
             old_items: [PlayerItems::default(); 2],
             cube: vec![CubeStruct::default(); 4]
                 .into_boxed_slice()
@@ -283,6 +289,10 @@ pub fn je_draw_menu_choices(g: &mut Game) {
 
         if !(cur_menu == i16::from(MENU_PLAY_NEXT_LEVEL) && x == g.game_menu.menu_choices[menu]) {
             temp_y -= 16;
+        }
+
+        if cur_menu == i16::from(MENU_MOUSE_CONFIG) {
+            temp_y += (i32::from(x) - 2) * 8;
         }
 
         // '~' (highlight) plus the entry, as upstream builds it in a heap block
@@ -711,8 +721,7 @@ pub fn je_draw_main_menu_help_text(g: &mut Game) {
     let row = if cur_menu == i16::from(MENU_JOYSTICK_CONFIG) {
         HELP[usize::from(gm.cur_sel[menu]) - 2]
     } else if cur_menu < i16::from(MENU_PLAY_NEXT_LEVEL)
-        || cur_menu == i16::from(MENU_2_PLAYER_ARCADE)
-        || cur_menu > i16::from(MENU_1_PLAYER_ARCADE)
+        || cur_menu >= i16::from(MENU_2_PLAYER_ARCADE)
     {
         usize::from(MENU_HELP[menu][usize::from(temp)]) - 1
     } else if cur_menu == i16::from(MENU_KEYBOARD_CONFIG)
@@ -734,6 +743,107 @@ pub fn je_draw_main_menu_help_text(g: &mut Game) {
 
     let screen = g.video.vga_screen_id();
     fonthand::je_text_shade(g, screen, 10, 187, &temp_str, 14, 1, fonthand::DARKEN);
+}
+
+/// The "save over this slot?" dialog (Tyrian 2000); `true` when saving was
+/// chosen.
+#[doc(alias = "JE_saveRequest")]
+pub fn je_save_request(g: &mut Game, slot: u8, savename: &[u8]) -> Flow<bool> {
+    const SDL_SCANCODE_TAB: u16 = 43;
+    const SDL_SCANCODE_SPACE: u16 = 44;
+    const SDL_SCANCODE_ESCAPE: u16 = 41;
+    const SDL_SCANCODE_RIGHT: u16 = 79;
+    const SDL_SCANCODE_LEFT: u16 = 80;
+
+    let mut save_selected = true;
+    let mut done = false;
+    let screen = g.video.vga_screen_id();
+
+    je_bar_shade(g, screen, 65, 55, 255, 155);
+
+    while !done {
+        let mut col: u8 = 8;
+        let mut col_c: i32 = 1;
+
+        loop {
+            nortsong::set_frame_count(g, 4);
+
+            let full = fonthand::FULL_SHADE;
+            blit_sprite(g, screen, 50, 50, OPTION_SHAPES as u32, 35); // message box
+            let text = g.helptext.misc_text;
+            fonthand::je_text_shade(g, screen, 70, 66, &text[68], 0, 5, full); // Are you sure you want to save?
+            fonthand::je_text_shade(g, screen, 74, 90, &text[1], 12, 1, full); // Save name:
+            fonthand::je_text_shade(g, screen, 135, 90, savename, 12, 1, full);
+            fonthand::je_text_shade(g, screen, 74, 100, &text[69], 12, 1, full); // Original save:
+            let original = g.config.save_files[usize::from(slot) - 1].name;
+            fonthand::je_text_shade(g, screen, 140, 100, &original, 12, 1, full);
+
+            col = (i32::from(col) + col_c) as u8;
+            if !(2..=8).contains(&col) {
+                col_c = -col_c;
+            }
+
+            let font = FONT_SHAPES as u32;
+            let temp_x = 54 + 45 - (fonthand::je_text_width(g, &text[9], font) / 2);
+            let temp_c = if save_selected {
+                i32::from(col) - 12
+            } else {
+                -5
+            };
+
+            fonthand::je_out_text_adjust(g, screen, temp_x, 128, &text[9], 15, temp_c, font, true);
+
+            let temp_x = 149 + 45 - (fonthand::je_text_width(g, &text[10], font) / 2);
+            let temp_c = if !save_selected {
+                i32::from(col) - 12
+            } else {
+                -5
+            };
+
+            fonthand::je_out_text_adjust(g, screen, temp_x, 128, &text[10], 15, temp_c, font, true);
+
+            mouse::je_mouse_start(g);
+            video::je_show_vga(g);
+            mouse::je_mouse_replace(g);
+
+            keyboard::wait_until_elapsed(g)?;
+
+            if keyboard::has_input(g, INPUT_NO_MOTION) {
+                break;
+            }
+        }
+
+        let mut mouse_input = MouseInput::default();
+        let mut keyboard_input = KeyboardInput::default();
+
+        if keyboard::mouse_get_input(g, INPUT_NO_MOTION, Some(&mut mouse_input)) {
+            if mouse_input.y > 123 && mouse_input.y < 149 {
+                if mouse_input.x > 56 && mouse_input.x < 142 {
+                    save_selected = true;
+                    done = true;
+                } else if mouse_input.x > 151 && mouse_input.x < 237 {
+                    save_selected = false;
+                    done = true;
+                }
+            }
+        } else if keyboard::keyboard_get_input(g, Some(&mut keyboard_input)) {
+            match keyboard_input.scancode {
+                SDL_SCANCODE_LEFT | SDL_SCANCODE_RIGHT | SDL_SCANCODE_TAB => {
+                    save_selected = !save_selected;
+                    nortsong::je_play_sample_num(g, S_CURSOR);
+                }
+                SDL_SCANCODE_RETURN | SDL_SCANCODE_SPACE => done = true,
+                SDL_SCANCODE_ESCAPE => {
+                    save_selected = false;
+                    done = true;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    nortsong::je_play_sample_num(g, if save_selected { S_SELECT } else { S_CLICK });
+    Ok(save_selected)
 }
 
 /// The "quit?" dialog; `true` when quitting was chosen.
@@ -985,6 +1095,8 @@ pub fn je_draw_ship_specs(g: &mut Game, screen: ScreenId, temp_screen: ScreenId)
         32 => (35, 33),
         28 => (31, 36),
         33 => (31, 35),
+        45 => (36, 33),
+        46 => (30, 30),
         _ => (0, 0),
     };
     temp_x -= 30;
@@ -1113,6 +1225,16 @@ pub fn je_weapon_view_frame(g: &mut Game) {
     let seg = vga_seg(g);
     blit_sprite(g, seg, 0, 0, OPTION_SHAPES as u32, 12); // upgrade interface
 
+    // weapon mode indicator
+    if g.player.player[0].weapon_mode == 1 {
+        blit_sprite(g, seg, 3, 56, OPTION_SHAPES as u32, 18); // lit
+        blit_sprite(g, seg, 3, 64, OPTION_SHAPES as u32, 19); // unlit
+    } else {
+        // == 2
+        blit_sprite(g, seg, 3, 56, OPTION_SHAPES as u32, 19); // unlit
+        blit_sprite(g, seg, 3, 64, OPTION_SHAPES as u32, 18); // lit
+    }
+
     // power bar
     let c = &mut g.config;
     c.power = c.power.wrapping_add(c.power_add);
@@ -1202,7 +1324,12 @@ pub fn je_draw_item(g: &mut Game, item_type: u8, item_num: u16, x: u16, y: u16) 
         } else if let Some(ship) = g.episodes.ships.get(usize::from(item_num)) {
             // ship numbers past the table: `D-UB-GAMEMENU-2`
             let gr = ship.shipgraphic;
-            blit_sprite2x2(g, screen, x, y, Sprite2Ref::SpriteSheet9, u32::from(gr));
+            if gr > 500 {
+                let sheet = Sprite2Ref::SpriteSheetT2000;
+                blit_sprite2x2(g, screen, x, y, sheet, u32::from(gr - 500));
+            } else {
+                blit_sprite2x2(g, screen, x, y, Sprite2Ref::SpriteSheet9, u32::from(gr));
+            }
         }
     } else if temp_w > 0 {
         blit_sprite2x2(
@@ -1217,28 +1344,40 @@ pub fn je_draw_item(g: &mut Game, item_type: u8, item_num: u16, x: u16, y: u16) 
 }
 
 /// `weapon_sprites`: the illustration sprite of each weapon port.
-const WEAPON_SPRITES: [i32; 43] = [
+/// Entries past the initialiser are zero, as in C.
+const WEAPON_SPRITES: [i32; 60] = pad60([
     -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 21, 5, 13, -1, 14, 15, 0, 14, 9, 8, 2, 15, 0, 13, 0,
-    8, 8, 11, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1,
-];
+    8, 8, 11, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 1, 1, 1,
+]);
+
+/// A 60-entry table from its 48-entry initialiser, zero-filled as in C.
+const fn pad60(init: [i32; 48]) -> [i32; 60] {
+    let mut t = [0; 60];
+    let mut i = 0;
+    while i < init.len() {
+        t[i] = init[i];
+        i += 1;
+    }
+    t
+}
 /// `front_weapon_xy_list`: position slot of each weapon in the front port.
-const FRONT_WEAPON_XY_LIST: [i32; 43] = [
+const FRONT_WEAPON_XY_LIST: [i32; 60] = pad60([
     -1, 4, 9, 3, 8, 2, 5, 10, 1, -1, -1, -1, -1, 7, 8, -1, -1, 0, -1, 4, 0, -1, -1, 3, -1, 4, -1,
-    4, -1, -1, -1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9,
-];
+    4, -1, -1, -1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9, 4, 4, 9, 9, 9,
+]);
 const FRONT_WEAPON_X: [i32; 12] = [59, 66, 66, 54, 61, 51, 58, 51, 61, 52, 53, 58];
 const FRONT_WEAPON_Y: [i32; 12] = [38, 53, 41, 36, 48, 35, 41, 35, 53, 41, 39, 31];
 /// `rear_weapon_xy_list`: position slot of each weapon in the rear port.
-const REAR_WEAPON_XY_LIST: [i32; 43] = [
+const REAR_WEAPON_XY_LIST: [i32; 60] = pad60([
     -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, 4, 5, -1, -1, 6, -1, -1, 1, 0, -1, 6, -1,
-    5, -1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1,
-];
+    5, -1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1,
+]);
 const REAR_WEAPON_X: [i32; 7] = [41, 27, 49, 43, 51, 39, 41];
 const REAR_WEAPON_Y: [i32; 7] = [92, 92, 113, 102, 97, 96, 76];
 
 /// The weapon illustration at slot `list[id]` of the position tables, if
 /// upstream reads inside them (`D-UB-GAMEMENU-2` otherwise).
-fn weapon_spot(list: &[i32; 43], xs: &[i32], ys: &[i32], id: u8) -> Option<(i32, i32, u32)> {
+fn weapon_spot(list: &[i32; 60], xs: &[i32], ys: &[i32], id: u8) -> Option<(i32, i32, u32)> {
     let id = usize::from(id);
     let slot = usize::try_from(*list.get(id)?).ok()?;
     Some((*xs.get(slot)?, *ys.get(slot)?, WEAPON_SPRITES[id] as u32))
@@ -1259,8 +1398,8 @@ pub fn draw_ship_illustration(g: &mut Game) {
             None => 31, // custom ships get a default
         };
 
-        const SHIP_X: [i32; 6] = [31, 0, 0, 0, 35, 31];
-        const SHIP_Y: [i32; 6] = [36, 0, 0, 0, 33, 35];
+        const SHIP_X: [i32; 19] = [31, 0, 0, 0, 35, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 30];
+        const SHIP_Y: [i32; 19] = [36, 0, 0, 0, 33, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 30];
 
         if let Ok(k) = usize::try_from(sprite_id - 27)
             && k < SHIP_X.len()
@@ -1333,42 +1472,60 @@ pub fn je_weapon_sim_update(g: &mut Game) {
 
     let screen = g.video.vga_screen_id();
     let seg = vga_seg(g);
-    let gm = &g.game_menu;
-    let upgrades = gm.cur_sel[usize::from(MENU_UPGRADES)];
-    let sub = gm.cur_sel[usize::from(MENU_UPGRADE_SUB)];
-    // front or rear weapon, not "Done", not "None"
-    let weapon_row = (upgrades == 3 || upgrades == 4)
-        && sub < gm.menu_choices[usize::from(MENU_UPGRADE_SUB)]
-        && {
-            let slot = usize::from(ITEM_AVAIL_MAP[usize::from(upgrades) - 2]) - 1;
-            // a selection before the list: `D-UB-GAMEMENU-2`
-            usize::from(sub)
-                .checked_sub(2)
-                .and_then(|i| g.tyrian2.item_avail[slot].get(i))
-                .is_some_and(|&a| a != 0)
-        };
 
-    if weapon_row {
-        if gm.left_power {
-            let buf = format!("{}\0", g.mainint.downgrade_cost);
-            fonthand::je_out_text(g, screen, 26, 137, buf.as_bytes(), 1, 4);
-        } else {
+    let gm = &mut g.game_menu;
+    gm.weapon_sim_time = gm.weapon_sim_time.wrapping_add(1) % 150;
+
+    let (left_power, right_power) = (gm.left_power, gm.right_power);
+    if left_power || right_power {
+        if !left_power {
             blit_sprite(g, seg, 24, 149, OPTION_SHAPES as u32, 13); // downgrade disabled
         }
-
-        if g.game_menu.right_power {
-            let buf = format!("{}\0", g.mainint.upgrade_cost);
-            if !g.game_menu.right_power_afford {
-                fonthand::je_out_text(g, screen, 108, 137, buf.as_bytes(), 7, 4);
-                blit_sprite(g, seg, 119, 149, OPTION_SHAPES as u32, 14); // upgrade disabled
-            } else {
-                fonthand::je_out_text(g, screen, 108, 137, buf.as_bytes(), 1, 4);
-            }
-        } else {
+        let afford = g.game_menu.right_power_afford;
+        if !right_power || !afford {
             blit_sprite(g, seg, 119, 149, OPTION_SHAPES as u32, 14); // upgrade disabled
         }
 
-        g.varz.temp = g.player.player[0].items.weapon[usize::from(upgrades) - 3].power;
+        let upgrades = g.game_menu.cur_sel[usize::from(MENU_UPGRADES)];
+        // leftPower/rightPower are only set on the front and rear rows
+        // (`curSel[MENU_UPGRADES]` 3 or 4); another row reads outside
+        // `weapon` upstream (`D-UB-GAMEMENU-2`): power 0.
+        let items = &g.player.player[0].items;
+        g.varz.temp = usize::from(upgrades)
+            .checked_sub(3)
+            .and_then(|i| items.weapon.get(i))
+            .map_or(0, |w| w.power);
+        let rear_id = usize::from(items.weapon[REAR_WEAPON].id);
+
+        // a rear weapon id past the table: `D-UB-GAMEMENU-2`
+        let rear_two_modes = g
+            .episodes
+            .weapon_port
+            .get(rear_id)
+            .is_some_and(|w| w.opnum == 2);
+        if g.game_menu.cur_menu == i16::from(MENU_UPGRADE_SUB)
+            && upgrades == 4
+            && rear_two_modes
+            && g.game_menu.weapon_sim_time >= 75
+        {
+            // [/] Rear Weapon Mode
+            let text = g.helptext.misc_text[70];
+            fonthand::je_out_text(g, screen, 28, 137, &text, 1, 4);
+        } else {
+            if left_power {
+                let buf = format!("{}\0", g.mainint.downgrade_cost);
+                fonthand::je_out_text(g, screen, 26, 137, buf.as_bytes(), 1, 4);
+            }
+            if right_power {
+                let buf = format!("{}\0", g.mainint.upgrade_cost);
+                let c = if afford { 1 } else { 7 };
+                fonthand::je_out_text(g, screen, 108, 137, buf.as_bytes(), c, 4);
+            }
+
+            let mut buf = c_str(&g.helptext.misc_text_b[5]).to_vec();
+            buf.extend_from_slice(format!(" {}\0", g.varz.temp).as_bytes());
+            fonthand::je_out_text(g, screen, 58, 137, &buf, 15, 4);
+        }
 
         for x in 1..=i32::from(g.varz.temp) {
             fill_rectangle_xy(g, screen, 39 + x * 6, 151, 39 + x * 6 + 4, 151, 251);
@@ -1376,12 +1533,7 @@ pub fn je_weapon_sim_update(g: &mut Game) {
             fill_rectangle_xy(g, screen, 39 + x * 6, 152, 39 + x * 6 + 4, 164, 250);
             fill_rectangle_xy(g, screen, 39 + x * 6, 165, 39 + x * 6 + 4, 165, 249);
         }
-
-        let buf = format!("POWER: {}\0", g.varz.temp);
-        fonthand::je_out_text(g, screen, 58, 137, buf.as_bytes(), 15, 4);
     } else {
-        g.game_menu.left_power = false;
-        g.game_menu.right_power = false;
         blit_sprite(g, seg, 20, 146, OPTION_SHAPES as u32, 17); // hide power level interface
     }
 
@@ -1690,6 +1842,7 @@ pub fn je_menu_function(g: &mut Game, select: u8) -> Flow {
                 // an item to upgrade
                 g.game_menu.old_items[0] = g.player.player[0].items;
 
+                g.game_menu.weapon_sim_time = 0;
                 g.game_menu.last_direction = 1;
                 je_gen_item_menu(g, select);
                 je_init_weapon_view(g);
@@ -1709,7 +1862,8 @@ pub fn je_menu_function(g: &mut Game, select: u8) -> Flow {
             }
             6 => g.game_menu.cur_menu = i16::from(MENU_JOYSTICK_CONFIG),
             7 => g.game_menu.cur_menu = i16::from(MENU_KEYBOARD_CONFIG),
-            8 => g.game_menu.cur_menu = i16::from(MENU_FULL_GAME),
+            8 => g.game_menu.cur_menu = i16::from(MENU_MOUSE_CONFIG),
+            9 => g.game_menu.cur_menu = i16::from(MENU_FULL_GAME),
             _ => {}
         },
 
@@ -1836,6 +1990,20 @@ pub fn je_menu_function(g: &mut Game, select: u8) -> Flow {
                     g.config.main_level = 0;
                 }
             }
+            _ => {}
+        },
+
+        MENU_MOUSE_CONFIG => match g.game_menu.cur_sel[cur_menu as usize] {
+            s @ 2..=4 => {
+                g.varz.temp = s - 2;
+                let setting = &mut g.config.mouse_settings[usize::from(s - 2)];
+                *setting = setting.wrapping_add(1);
+                if *setting > 5 {
+                    *setting = 1;
+                }
+            }
+            5 => g.config.mouse_settings = DEFAULT_MOUSE_SETTINGS,
+            6 => g.game_menu.cur_menu = i16::from(MENU_OPTIONS),
             _ => {}
         },
 
@@ -2342,9 +2510,23 @@ fn draw_item_screen(g: &mut Game, s: &mut ItemScreen) -> Flow {
     let m = menu(g);
     if (0..=i16::from(MENU_PLAY_NEXT_LEVEL)).contains(&m)
         || (i16::from(MENU_2_PLAYER_ARCADE)..=i16::from(MENU_LIMITED_OPTIONS)).contains(&m)
-        || m == i16::from(MENU_SUPER_TYRIAN)
+        || m >= i16::from(MENU_SUPER_TYRIAN)
     {
         je_draw_menu_choices(g);
+    }
+
+    if menu(g) == i16::from(MENU_MOUSE_CONFIG) {
+        for i in 0..3 {
+            let temp_y = 51 + i * 24;
+            // a setting outside 1..=5 (only from a damaged config) reads
+            // outside `joyButtonNames` upstream: no text (`D-UB-GAMEMENU-2`)
+            let name = usize::from(g.config.mouse_settings[i as usize])
+                .checked_sub(1)
+                .and_then(|k| g.helptext.joy_button_names.get(k))
+                .copied()
+                .unwrap_or([0; 21]);
+            shade_text_with(g, 215, temp_y, &name, 15, 2, fonthand::PART_SHADE);
+        }
     }
 
     // data cube icons
@@ -2699,7 +2881,12 @@ fn draw_upgrade_sub(g: &mut Game) {
     *playeritem_map(&mut g.player.player[0].items, u32::from(up).wrapping_sub(2)) = shown;
 
     // power levels of front and rear weapons
-    if (up == 3 || up == 4) && cur < choices && avail(g, row, i32::from(cur) - 2) != 0 {
+    if (up == 3 || up == 4) && cur < choices && up == 4 && avail(g, row, i32::from(cur) - 2) == 0 {
+        // "None" on the rear weapon menu cannot be upgraded ("None" on the
+        // front weapon menu can, as in the original game)
+        g.game_menu.left_power = false;
+        g.game_menu.right_power = false;
+    } else if (up == 3 || up == 4) && cur < choices {
         let item_level = g.player.player[0].items.weapon[usize::from(up) - 3].power;
 
         // sets upgradeCost
@@ -2935,8 +3122,9 @@ fn draw_data_cubes(g: &mut Game, seg: ScreenId) {
 
             // the face's palette
             g.game_menu.palette_changed = true;
-            // a face without a palette (upstream reads past `facepal`):
-            // palette 0 (`D-UB-GAMEMENU-3`)
+            // `face_sprite < 12 ? facepal[face_sprite] : 0`; a negative
+            // face (only from a damaged cube file) reads before `facepal`
+            // upstream: palette 0 (`D-UB-GAMEMENU-3`)
             g.varz.temp2 = FACEPAL.get(face_sprite as usize).copied().unwrap_or(0);
             g.game_menu.new_pal = 0;
 
@@ -3292,7 +3480,7 @@ fn item_screen_mouse(g: &mut Game, s: &mut ItemScreen, input: MouseInput) -> Flo
 
     if input.y > 20 && input.x > 170 && input.x < 308 && menu(g) != i16::from(MENU_DATA_CUBE_SUB) {
         const MOUSE_SELECTION_Y: [i32; MENU_MAX] =
-            [16, 16, 16, 16, 26, 12, 11, 28, 0, 16, 16, 16, 8, 16];
+            [16, 16, 16, 16, 26, 12, 11, 28, 0, 16, 16, 16, 8, 16, 24];
 
         let m = menu(g);
         let mut selection = (input.y - 38) / MOUSE_SELECTION_Y[m as usize] + 2;

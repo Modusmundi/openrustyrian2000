@@ -1,7 +1,9 @@
 # Porting rules
 
-These rules apply to every function ported from upstream OpenTyrian
-(`vendor/opentyrian`, pinned at `26e40a2`). The goal before sign-off is a
+These rules apply to every function ported from the C reference
+(`vendor/opentyrian`, pinned at `615827d`: OpenTyrian2000 `aad5aca` merged onto
+upstream OpenTyrian `26e40a2`, branch `t2k-26e40a2` of
+Modusmundi/opentyrian2000). The goal before sign-off is a
 faithful port: same behaviour, same platform calls, same files, frame for frame.
 
 ## R1. Modules
@@ -100,7 +102,7 @@ undefined upstream), recorded as `dead-config`.
 
 ## R12. Change scope
 No refactors or features before sign-off. The only allowed behaviour
-differences are R10 guards, `D-PRODUCT-1` (R14), and the `security`
+differences are R10 guards, the `product` divergences (`D-PRODUCT-1`, R14), and the `security`
 divergences recorded in `porting/divergences.md` (netplay input validation).
 
 ## R13. License headers
@@ -116,17 +118,19 @@ Each module starts with the C file's SPDX license and copyright lines.
 |all others|`GPL-2.0-or-later`, "Copyright (C) The OpenTyrian Development Team" plus "Copyright (C) rustyrian contributors"|
 
 ## R14. Paths and formats
-File formats and names are identical to upstream (`opentyrian.cfg`,
+File formats and names are identical to the reference (`opentyrian.cfg`,
 `tyrian.cfg`, `tyrian.sav`, `demorec.N`, `newsh$.shp`), as is the data-directory
-search (`file.c:66-119`). The user directory differs: `$XDG_CONFIG_HOME/openrustyrian2000`,
+search (`file.c:66-119`), except that `<user directory>/data` is tried after
+every upstream candidate failed (`D-PRODUCT-3`). The user directory differs: the reference uses
+`opentyrian2000`/`OpenTyrian2000`; the port uses `$XDG_CONFIG_HOME/openrustyrian2000`,
 then `$HOME/.config/openrustyrian2000` on Unix, `%APPDATA%\openrustyrian2000` on Windows.
 Portable mode keeps upstream's rule (an `opentyrian.cfg` beside the executable
 selects that directory). This is divergence `D-PRODUCT-1`.
 
 The `determineUserDirPath` differential test asserts that the Rust path equals
-the C path with its final component `opentyrian`/`OpenTyrian` replaced by
+the C path with its final component `opentyrian2000`/`OpenTyrian2000` replaced by
 `openrustyrian2000`. The shipped binary's `--userdir DIR` uses `DIR` directly; the
-runners set `XDG_CONFIG_HOME` instead, so C uses `DIR/opentyrian` and Rust
+runners set `XDG_CONFIG_HOME` instead, so C uses `DIR/opentyrian2000` and Rust
 `DIR/openrustyrian2000`, and `xtask parity` seeds both identically.
 
 # Per-function recipe

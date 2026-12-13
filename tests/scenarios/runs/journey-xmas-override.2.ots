@@ -1,0 +1,9 @@
+ots 1
+# journey-xmas-override.2: second run of journey-xmas-override on the same user directory, with
+# `--no-xmas`: the ordinary title (tyrian.shp); Quit (the game exits at ~9.0 s).
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: Quit (Up wraps to it)
+@8500 key-down UP
+@8560 key-up UP
+@8800 key-down RETURN
+@8860 key-up RETURN

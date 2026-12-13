@@ -36,8 +36,12 @@ pub struct State {
     #[serde(with = "crate::serde_big::d2")]
     pub episode_name: [[u8; 31]; 6],
     pub difficulty_name: [[u8; 21]; 7],
-    pub gameplay_name: [[u8; 26]; 5],
+    pub gameplay_name: [[u8; 26]; GAMEPLAY_NAME_COUNT],
+    pub timed_battle_name: [[u8; 23]; 4],
 }
+
+/// `GAMEPLAY_NAME_COUNT`.
+pub const GAMEPLAY_NAME_COUNT: usize = 6;
 
 const SDL_BUTTON_LEFT: u8 = 1;
 const SDL_BUTTON_RIGHT: u8 = 3;
@@ -213,20 +217,21 @@ fn menu_keys(
     (action, cancel)
 }
 
-/// The game-mode menu (full game, arcade, two-player arcade; network is shown
-/// disabled). Returns false when cancelled.
+/// The game-mode menu (full game, arcade, timed battle, two-player arcade;
+/// network is shown disabled). Returns false when cancelled.
 #[doc(alias = "gameplaySelect")]
 pub fn gameplay_select(g: &mut Game) -> Flow<bool> {
     const MENU_ITEM_1_PLAYER_FULL_GAME: usize = 0;
     const MENU_ITEM_1_PLAYER_ARCADE: usize = 1;
-    const MENU_ITEM_2_PLAYER_ARCADE: usize = 2;
-    const MENU_ITEM_NETWORK: usize = 3;
+    const MENU_ITEM_1_PLAYER_TIMED_BATTLE: usize = 2;
+    const MENU_ITEM_2_PLAYER_ARCADE: usize = 3;
+    const MENU_ITEM_NETWORK: usize = 4;
 
     load_pointer_sprites(g)?;
 
     let mut restart = true;
 
-    const MENU_ITEMS_COUNT: usize = 5 - 1;
+    const MENU_ITEMS_COUNT: usize = GAMEPLAY_NAME_COUNT - 1;
     let mut selected_index = MENU_ITEM_1_PLAYER_FULL_GAME;
 
     const Y_MENU_ITEMS: i32 = 54;
@@ -288,18 +293,102 @@ pub fn gameplay_select(g: &mut Game) -> Flow<bool> {
             match selected_index {
                 MENU_ITEM_1_PLAYER_FULL_GAME
                 | MENU_ITEM_1_PLAYER_ARCADE
+                | MENU_ITEM_1_PLAYER_TIMED_BATTLE
                 | MENU_ITEM_2_PLAYER_ARCADE => {
                     je_play_sample_num(g, S_SELECT);
 
                     fade_black(g, 10)?;
 
                     g.config.one_player_action = selected_index == MENU_ITEM_1_PLAYER_ARCADE;
+                    g.config.timed_battle_mode = selected_index == MENU_ITEM_1_PLAYER_TIMED_BATTLE;
                     g.config.two_player_mode = selected_index == MENU_ITEM_2_PLAYER_ARCADE;
                     return Ok(true);
                 }
                 MENU_ITEM_NETWORK => je_play_sample_num(g, S_SPRING),
                 _ => {}
             }
+        }
+
+        if cancel {
+            fade_black(g, 15)?;
+
+            return Ok(false);
+        }
+    }
+}
+
+/// The timed-battle menu (Tyrian 2000). Starts episode 1 for the first
+/// battle and episode 5 for the others, and sets `timeBattleSelection`;
+/// returns false when cancelled.
+#[doc(alias = "timedBattleSelect")]
+pub fn timed_battle_select(g: &mut Game) -> Flow<bool> {
+    load_pointer_sprites(g)?;
+
+    let mut restart = true;
+
+    const MENU_ITEMS_COUNT: usize = 4 - 1;
+    let mut selected_index: usize = 0;
+
+    const Y_MENU_ITEMS: i32 = 54;
+    const DY_MENU_ITEMS: i32 = 24;
+    let mut w_menu_item = [0i32; MENU_ITEMS_COUNT];
+
+    loop {
+        set_frame_count(g, 1);
+
+        if restart {
+            let header = g.menus.timed_battle_name[0];
+            draw_background(g, c_str(&header))?;
+        }
+
+        restore_background(g);
+
+        let screen = g.video.vga_screen_id();
+        for (i, w_item) in w_menu_item.iter_mut().enumerate() {
+            let text = g.menus.timed_battle_name[i + 1];
+            let text = c_str(&text);
+
+            *w_item = text_width(g, text);
+            let x = X_CENTER - *w_item / 2;
+            let y = Y_MENU_ITEMS + DY_MENU_ITEMS * i as i32;
+
+            let selected = i == selected_index;
+
+            let value = -4 + if selected { 2 } else { 0 };
+            draw_font_hv_shadow(g, screen, x, y, text, FONT_NORMAL, 15, value, false, 2);
+        }
+
+        if restart {
+            fade_in(g)?;
+
+            restart = false;
+        }
+
+        show_and_wait(g)?;
+
+        let mut mouse_input = MouseInput::default();
+        let mut keyboard_input = KeyboardInput::default();
+
+        let (action, cancel) = if mouse_get_input(g, INPUT_ANY, Some(&mut mouse_input)) {
+            let items = (0..MENU_ITEMS_COUNT).map(|i| {
+                let w = w_menu_item[i];
+                (X_CENTER - w / 2, w, Y_MENU_ITEMS + DY_MENU_ITEMS * i as i32)
+            });
+            menu_mouse(g, &mouse_input, &mut selected_index, items)
+        } else if keyboard_get_input(g, Some(&mut keyboard_input)) {
+            menu_keys(g, &keyboard_input, &mut selected_index, MENU_ITEMS_COUNT)
+        } else {
+            (false, false)
+        };
+
+        if action {
+            je_play_sample_num(g, S_SELECT);
+
+            fade_black(g, 10)?;
+
+            je_init_episode(g, if selected_index == 0 { 1 } else { 5 })?;
+            g.config.time_battle_selection = (selected_index + 1) as u8;
+            return Ok(true);
         }
 
         if cancel {

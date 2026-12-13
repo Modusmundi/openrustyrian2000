@@ -24,4 +24,7 @@ void *ot_sv_helptext_destructHelp(void) { return (void *)&destructHelp; }
 void *ot_sv_helptext_weaponNames(void) { return (void *)&weaponNames; }
 void *ot_sv_helptext_destructModeName(void) { return (void *)&destructModeName; }
 void *ot_sv_helptext_shipInfo(void) { return (void *)&shipInfo; }
+void *ot_sv_helptext_licensingInfo(void) { return (void *)&licensingInfo; }
+void *ot_sv_helptext_orderingInfo(void) { return (void *)&orderingInfo; }
+void *ot_sv_helptext_superTyrianText(void) { return (void *)&superTyrianText; }
 void *ot_sv_helptext_menuInt(void) { return (void *)&menuInt; }

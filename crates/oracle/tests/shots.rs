@@ -23,13 +23,55 @@ fn check(d: &Diff) -> Result<(), TestCaseError> {
 
 /// A runner capped at `cases` whatever `PROPTEST_CASES` says (as
 /// `diff::capped_runner`), which also replays the cases saved in
-/// `shots.proptest-regressions` first.
+/// `shots.proptest-regressions` first. Its seed is fixed, so the C line
+/// coverage these capped tests give (the 95% gate) is the same on every run.
 fn runner(cases: u32) -> proptest::test_runner::TestRunner {
-    proptest::test_runner::TestRunner::new(ProptestConfig {
+    use proptest::test_runner::{TestRng, TestRunner};
+    let config = ProptestConfig {
         cases,
         source_file: Some(file!()),
         ..ProptestConfig::default()
-    })
+    };
+    let rng = TestRng::deterministic_rng(config.rng_algorithm);
+    TestRunner::new_with_rng(config, rng)
+}
+
+/// One `player_shot_set_direction` call on a shot with the given `shotYM`
+/// and `shotYC`, compared with C.
+fn set_direction_case(
+    shot_id: i16,
+    weapon_id: u32,
+    direction: f32,
+    ym: i16,
+    yc: i16,
+) -> Result<(), TestCaseError> {
+    let mut d = Diff::new();
+    let shot = &mut d.game.shots.player_shot_data[shot_id as usize];
+    shot.shot_ym = ym % 200;
+    shot.shot_yc = yc;
+    shot.shot_gr = 7;
+    d.store_to_c();
+    // SAFETY: plain C call.
+    unsafe { b::player_shot_set_direction(shot_id, weapon_id, direction) };
+    sh::player_shot_set_direction(&mut d.game, shot_id, weapon_id, direction);
+    check(&d)?;
+    Ok(())
+}
+
+/// Every weapon with direction sprites, at each quarter turn and next to a
+/// full turn: the random cases below reach each branch only by chance (the
+/// nightly coverage run once missed weapons 22/38).
+#[test]
+fn player_shot_set_direction_every_sprite_weapon_matches() {
+    let quarter = std::f32::consts::FRAC_PI_2;
+    // Just under a full turn: rounds to direction sprite 16, the tables' last.
+    let almost_full = std::f32::consts::TAU - 0.003;
+    for weapon_id in [10u32, 11, 14, 22, 27, 28, 30, 32, 33, 35, 38] {
+        for direction in [0.0, quarter, 2.0 * quarter, 3.0 * quarter, almost_full] {
+            set_direction_case(1, weapon_id, direction, -40, 0)
+                .unwrap_or_else(|e| panic!("weapon {weapon_id} at {direction}: {e}"));
+        }
+    }
 }
 
 #[test]
@@ -48,17 +90,7 @@ fn player_shot_set_direction_matches() {
     );
     runner(64)
         .run(&strategy, |(shot_id, weapon_id, direction, ym, yc)| {
-            let mut d = Diff::new();
-            let shot = &mut d.game.shots.player_shot_data[shot_id as usize];
-            shot.shot_ym = ym % 200;
-            shot.shot_yc = yc;
-            shot.shot_gr = 7;
-            d.store_to_c();
-            // SAFETY: plain C call.
-            unsafe { b::player_shot_set_direction(shot_id, weapon_id, direction) };
-            sh::player_shot_set_direction(&mut d.game, shot_id, weapon_id, direction);
-            check(&d)?;
-            Ok(())
+            set_direction_case(shot_id, weapon_id, direction, ym, yc)
         })
         .expect("player_shot_set_direction matches");
 }
@@ -125,6 +157,10 @@ fn player_shot_create_matches() {
                     }
                     if tweak.3 % 5 == 0 {
                         w.circlesize = tweak.4;
+                    }
+                    if tweak.4 % 3 == 0 {
+                        // Tyrian 2000's Flying Punch trail: only the centre tile.
+                        w.trail = 198;
                     }
                 }
                 for p in g.player.player.iter_mut() {
@@ -296,7 +332,7 @@ fn player_shot_move_and_draw_matches() {
         prop_oneof![0i32..MAX_PWEAPON as i32 - 1, Just(MAX_PWEAPON as i32 - 1)],
         any_shot(),
         prop::sample::select(vec![0i16, 101, 105]),
-        prop_oneof![Just(255u8), Just(98u8), 0u8..53],
+        prop_oneof![Just(255u8), Just(98u8), Just(198u8), 0u8..54],
         (prop_oneof![Just(0u8), 1u8..=100], 1u8..4, 1u8..6),
         (0u8..3, -40i16..320, -40i16..220),
         (0u8..4, any::<u16>()),
@@ -468,4 +504,43 @@ fn mirror_round_trip() {
     }
     s.store_to_c();
     assert_eq!(diff::load::<State>(), s);
+}
+
+/// Every Tyrian 2000 weapon that uses the Flying Punch trail (198), and a
+/// sample of the second bank's weapons, fired from every multi position of
+/// a bay: the trail stays only on the centre tile.
+#[test]
+fn player_shot_create_matches_on_tyrian_2000_weapons() {
+    let mut d = Diff::new();
+    d.game.restore(diff::fixture("demo-cycle", 500));
+    d.store_to_c();
+    let weapons: Vec<u16> = d
+        .game
+        .episodes
+        .weapons
+        .iter()
+        .enumerate()
+        .filter(|&(i, w)| w.trail == 198 || (i > 1000 && i % 101 == 0))
+        .map(|(i, _)| i as u16)
+        .collect();
+    assert!(
+        weapons
+            .iter()
+            .any(|&i| d.game.episodes.weapons[usize::from(i)].trail == 198),
+        "the data has a weapon with trail 198"
+    );
+    for &wp in &weapons {
+        for multi_pos in 0..=8u8 {
+            let g = &mut d.game;
+            g.config.shot_multi_pos[0] = multi_pos;
+            g.shots.shot_avail = [0; MAX_PWEAPON];
+            g.config.store_to_c();
+            g.shots.store_to_c();
+            // SAFETY: plain C call on fixture state.
+            let c = unsafe { b::player_shot_create(1, 0, 150, 160, 150, 160, wp, 1) };
+            let r = sh::player_shot_create(&mut d.game, 1, 0, 150, 160, 150, 160, wp, 1);
+            assert_eq!(c, r, "weapon {wp} position {multi_pos}");
+            check(&d).unwrap_or_else(|e| panic!("weapon {wp} position {multi_pos}: {e}"));
+        }
+    }
 }
