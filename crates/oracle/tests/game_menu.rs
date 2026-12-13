@@ -427,7 +427,7 @@ fn je_draw_main_menu_help_text_matches() {
         .run(
             &(
                 (0i16..15).prop_flat_map(|m| {
-                    let uses_table = m < 3 || m >= 9;
+                    let uses_table = !(3..9).contains(&m);
                     let sel: BoxedStrategy<u8> = if m == 12 {
                         (2u8..=17).boxed()
                     } else if uses_table {
@@ -1923,8 +1923,17 @@ fn je_item_screen_t2k_shop_matches() {
     let mut steps = vec!["DOWN", "RETURN", "ESCAPE", "DOWN", "RETURN"];
     for _row in 2..=8 {
         steps.extend([
-            "RETURN", "DOWN", "DOWN", "DOWN", "RIGHT", "SLASH", "hold:DOWN:20", "DOWN", "RETURN",
-            "RETURN", "DOWN",
+            "RETURN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "RIGHT",
+            "SLASH",
+            "hold:DOWN:20",
+            "DOWN",
+            "RETURN",
+            "RETURN",
+            "DOWN",
         ]);
     }
     steps.extend(["ESCAPE", "UP", "UP", "RETURN", "ESCAPE"]);
