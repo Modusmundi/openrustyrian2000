@@ -1,0 +1,45 @@
+## determinism
+fork-demos   a vs b: identical
+ref-demos    a vs b: identical
+fork-noseed  a vs b: identical
+## per demo, fork vs ref
+demo.1: frames fork=6634 ref=6634; fork vs ref first differing line: 3 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): ri=575->ri=400 rn=c0826621->rn=6cf655c8
+demo.2: frames fork=4988 ref=4988; fork vs ref first differing line: 3 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): ri=43->ri=400 rn=ce67abf3->rn=6cf655c8
+demo.3: frames fork=2193 ref=2193; fork vs ref first differing line: 3 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=18352->cash=18452 ri=286->ri=400 rn=5e9920f7->rn=6cf655c8
+demo.4: frames fork=1734 ref=1734; fork vs ref first differing line: 3 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=23787->cash=23962 ri=256->ri=400 rn=39d2c34c->rn=6cf655c8
+demo.5: frames fork=2982 ref=2982; fork vs ref first differing line: 3 (unseeded fork), none (seeded fork)
+  first differing fields (unseeded fork -> ref): cash=30212->cash=30262 ri=203->ri=400 rn=46faef27->rn=6cf655c8
+## HALT lines
+fork-demos-a/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+fork-demos-b/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+fork-files-from-ref/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+fork-files/state.txt:HALT demos=0 ri=175 xh=61413101 rn=83da0a3b
+fork-files2/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+fork-noseed-a/state.txt:HALT demos=5 ri=7 xh=94f3fafc rn=cbdd9bd7
+fork-noseed-b/state.txt:HALT demos=5 ri=7 xh=94f3fafc rn=cbdd9bd7
+ref-demos-a/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+ref-demos-b/state.txt:HALT demos=5 ri=269 xh=fbb4f81d rn=48626ef5
+ref-files-from-fork/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+ref-files/state.txt:HALT demos=0 ri=175 xh=61413101 rn=83da0a3b
+ref-files2/state.txt:HALT demos=0 ri=1 xh=05b0f0eb rn=768062fd
+## user files fork vs ref (clean first run)
+tyrian.cfg:  15 277 337; 17 277 337; 19 1 0; 20 2 0;
+tyrian.sav: identical
+opentyrian.cfg: identical
+## user files changed by a second run (cmp -l before after)
+fork-files2 tyrian.cfg: unchanged
+fork-files2 tyrian.sav:  2497 113 150; 2501 201 144;
+fork-files2 opentyrian.cfg: unchanged
+ref-files2 tyrian.cfg:  4 0 1;
+ref-files2 tyrian.sav: unchanged
+ref-files2 opentyrian.cfg: unchanged
+ref-files-from-fork tyrian.cfg:  4 0 1;
+ref-files-from-fork tyrian.sav: unchanged
+ref-files-from-fork opentyrian.cfg: unchanged
+fork-files-from-ref tyrian.cfg: unchanged
+fork-files-from-ref tyrian.sav:  2497 113 150; 2501 201 144;
+fork-files-from-ref opentyrian.cfg: unchanged
