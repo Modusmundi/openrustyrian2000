@@ -227,7 +227,9 @@ jobs:
           test -x "$pkg/get-data.sh" && test -f "$pkg/README.txt"
           exe="$pkg/OpenRustyrian2000.app/Contents/MacOS/openrustyrian2000"
           script="$PWD/tests/scenarios/demo-menu.ots"
-          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/headless" "$exe" --headless --data="$PWD/data" \
+          # Taken before the `cd`: inside the subshell $PWD is $smoke.
+          data="$PWD/data"
+          (cd "$smoke" && XDG_CONFIG_HOME="$smoke/headless" "$exe" --headless --data="$data" \
             --input-script "$script" --until-ms 60000 --trace-out t.jsonl)
           cargo xtask trace-cmp tests/golden/demo-menu.jsonl "$smoke/t.jsonl"
           # No --data: the app finds the data in the user data directory
