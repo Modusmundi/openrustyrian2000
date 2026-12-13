@@ -240,6 +240,120 @@ fn find_data_files_not_found() {
     assert_eq!(calls_eq(&cl, &rl).len(), 1);
 }
 
+/// `dir/<sub>/data` holding a `tyrian1.lvl`; returns that data directory.
+fn user_data(dir: &Path, sub: &str) -> PathBuf {
+    let data = dir.join(sub).join("data");
+    std::fs::create_dir_all(&data).expect("mkdir");
+    std::fs::write(data.join("tyrian1.lvl"), b"lvl").expect("write");
+    data
+}
+
+/// [`sessions`] after both engines determined their user directory, as
+/// `main` does (through `loadConfiguration`) before `findDataFiles`.
+fn determined(base_path: Option<String>) -> (Box<Game>, CallLog, CallLog) {
+    let (mut g, cl, rl) = sessions(base_path);
+    // SAFETY: plain C call.
+    unsafe { b::ot_s_file_determineUserDirPath() };
+    f::determine_user_dir_path(&mut g);
+    calls_eq(&cl, &rl);
+    (g, cl, rl)
+}
+
+/// The data directory both engines chose (the user directories differ by
+/// D-PRODUCT-1).
+fn data_dirs_eq(g: &Game) {
+    let c = load_c();
+    assert_eq!(
+        (c.data_dir_path, c.data_dir_path_len),
+        (g.file.data_dir_path.clone(), g.file.data_dir_path_len)
+    );
+}
+
+/// D-PRODUCT-3 (Rust only): `<user directory>/data` is tried after every
+/// upstream candidate failed, and never replaces one that succeeds.
+#[test]
+fn find_data_files_user_data_dir() {
+    let dir = tmp("userdata");
+    let empty = tmp("userdata-nobase");
+    let base = Some(format!("{}/", empty.display()));
+    let xdg = dir.join("xdg");
+    let xdg_data = user_data(&xdg, "openrustyrian2000");
+    set_env("XDG_CONFIG_HOME", Some(&xdg));
+
+    // Found nowhere upstream looks: the user data directory, with upstream's
+    // platform calls.
+    let (mut g, cl, rl) = determined(base.clone());
+    assert_eq!(find(&mut g), (false, true));
+    assert_eq!(g.file.data_dir_path, Some(bytes(&xdg_data)));
+    assert_eq!(g.file.data_dir_path_len, bytes(&xdg_data).len());
+    assert_eq!(calls_eq(&cl, &rl).len(), 1);
+    assert!(f::data_file_exists(&mut g, "tyrian1.lvl"));
+
+    // `$HOME/.config/openrustyrian2000/data` without XDG_CONFIG_HOME.
+    let home = dir.join("home");
+    let home_data = user_data(&home, ".config/openrustyrian2000");
+    set_env("XDG_CONFIG_HOME", None);
+    set_env("HOME", Some(&home));
+    let (mut g, _, _) = determined(base.clone());
+    assert!(f::find_data_files(&mut g));
+    assert_eq!(g.file.data_dir_path, Some(bytes(&home_data)));
+    set_env("XDG_CONFIG_HOME", Some(&xdg));
+
+    // `--userdir DIR` (D-PRODUCT-2): `DIR/data`.
+    let own = dir.join("own");
+    let own_data = user_data(&own, "");
+    let (mut g, _, _) = sessions(base.clone());
+    g.file.user_dir_path = Some(bytes(&own));
+    g.file.user_dir_path_len = bytes(&own).len();
+    assert!(f::find_data_files(&mut g));
+    assert_eq!(g.file.data_dir_path, Some(bytes(&own_data)));
+
+    // No user directory determined yet, or an empty one: not consulted.
+    let (mut g, cl, rl) = sessions(base.clone());
+    assert_eq!(find(&mut g), (false, false));
+    assert_eq!(load_c(), g.file);
+    calls_eq(&cl, &rl);
+    let (mut g, _, _) = sessions(base.clone());
+    g.file.user_dir_path = Some(Vec::new());
+    assert!(!f::find_data_files(&mut g));
+    assert_eq!(g.file.data_dir_path, Some(Vec::new()));
+
+    // Data next to the executable wins, exactly as upstream.
+    let root = data_dir().parent().expect("parent").to_path_buf();
+    let (mut g, cl, rl) = determined(Some(format!("{}/", root.display())));
+    assert_eq!(find(&mut g), (true, true));
+    data_dirs_eq(&g);
+    calls_eq(&cl, &rl);
+
+    // `--data` naming a directory without data: not found, as upstream.
+    let (mut g, cl, rl) = determined(base.clone());
+    g.file.custom_data_dir_path = Some(bytes(&empty));
+    g.file.store_to_c();
+    assert_eq!(find(&mut g), (false, false));
+    data_dirs_eq(&g);
+    calls_eq(&cl, &rl);
+
+    // Data in the working directory wins, exactly as upstream.
+    let cwd = tmp("userdata-cwd");
+    std::fs::write(cwd.join("tyrian1.lvl"), b"lvl").expect("write");
+    let old = std::env::current_dir().expect("cwd");
+    std::env::set_current_dir(&cwd).expect("chdir");
+    let (mut g, cl, rl) = determined(base.clone());
+    let found = find(&mut g);
+    std::env::set_current_dir(old).expect("chdir");
+    assert_eq!(found, (true, true));
+    data_dirs_eq(&g);
+    assert_eq!(g.file.data_dir_path, Some(Vec::new()));
+    calls_eq(&cl, &rl);
+
+    // No user data either: upstream's result and data directory.
+    std::fs::remove_dir_all(&xdg_data).expect("rm");
+    let (mut g, cl, rl) = determined(base);
+    assert_eq!(find(&mut g), (false, false));
+    data_dirs_eq(&g);
+    calls_eq(&cl, &rl);
+}
+
 #[test]
 fn data_file_open_and_exists_match() {
     // First call finds the data directory (custom), later calls reuse it.

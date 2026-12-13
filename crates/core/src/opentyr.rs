@@ -934,6 +934,25 @@ fn change_volume(g: &mut Game, music_delta: i32, sample_delta: i32) {
     g.nortsong.fx_volume = sample;
 }
 
+/// Where the release archives' get-data scripts download the data from.
+pub const DATA_DOWNLOAD_URL: &str = "https://www.camanis.net/tyrian/tyrian2000.zip";
+
+/// D-PRODUCT-3's line after "data files were not found": the download URL
+/// and the user data directory (`file::user_data_dir_path`).
+pub fn data_download_hint(g: &Game) -> String {
+    match crate::file::user_data_dir_path(g) {
+        Some(dir) => {
+            let dir = String::from_utf8_lossy(&dir);
+            #[cfg(windows)]
+            let dir = dir.replace('/', "\\");
+            format!("Download {DATA_DOWNLOAD_URL} and extract its files into {dir}")
+        }
+        None => format!(
+            "Download {DATA_DOWNLOAD_URL}, extract its files and name their directory with --data=DIR"
+        ),
+    }
+}
+
 /// `main(argc, argv)`: initialises everything, then loops over the logos,
 /// title screen and game until the player quits. `return EXIT_FAILURE` paths
 /// return the code; the final `JE_tyrianHalt(0)` (and any other `exit`)
@@ -1003,6 +1022,12 @@ pub fn main(g: &mut Game, argv: &[String]) -> Flow<i32> {
             g,
             "The Tyrian data files were not found.  OpenTyrian2000 requires the Tyrian 2000 data files.",
         );
+        // D-PRODUCT-3: where to get the data and where it is looked for.
+        // Not with `--data`, whose directory is the only one searched.
+        if g.file.custom_data_dir_path.is_none() {
+            let hint = data_download_hint(g);
+            log_fatal(g, &hint);
+        }
         return Ok(EXIT_FAILURE);
     }
 

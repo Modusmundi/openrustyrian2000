@@ -12,6 +12,42 @@ for file; the only differences are recorded in
 [`porting/divergences.md`](porting/divergences.md). Progress is tracked in
 [`porting/STATUS.md`](porting/STATUS.md).
 
+## Installing
+
+Release archives are on the
+[releases page](https://github.com/Modusmundi/openrustyrian2000/releases):
+`openrustyrian2000-<version>-linux-<arch>.tar.gz`,
+`openrustyrian2000-<version>-windows-<arch>.zip` and
+`openrustyrian2000-<version>-macos-universal.zip` (check them against
+`SHA256SUMS`). They do not include the game data: the
+[Tyrian 2000 data](https://www.camanis.net/tyrian/tyrian2000.zip) is freeware,
+downloaded from camanis.net, never redistributed.
+
+1. Unpack the archive. Linux and Windows: an `openrustyrian2000/` directory;
+   macOS: `OpenRustyrian2000.app` with `get-data.sh` and `README.txt` beside
+   it.
+2. Install the data with the archive's script, which downloads
+   `tyrian2000.zip`, checks its SHA-256 and extracts the game files into the
+   user data directory:
+   - Linux, macOS: `sh get-data.sh` (needs curl and unzip);
+   - Windows: `powershell -ExecutionPolicy Bypass -File get-data.ps1`.
+
+   Or by hand: download the zip and extract every file of its `tyrian2000`
+   folder, flat and with lowercase names, into the user data directory.
+3. Run `openrustyrian2000` (Linux), `openrustyrian2000.exe` (Windows) or the
+   app (macOS). The macOS builds are not notarized: the first time,
+   right-click the app and choose Open (or allow it under System Settings →
+   Privacy & Security).
+
+The user data directory is `data` inside the user directory, which also holds
+the configuration and saves: `$XDG_CONFIG_HOME/openrustyrian2000/data`, else
+`~/.config/openrustyrian2000/data` (Linux, macOS), and
+`%APPDATA%\openrustyrian2000\data` (Windows). The game looks for the data
+where upstream does first (`--data=DIR`, a `data` directory next to the
+executable, the current directory) and then in the user data directory
+(divergence `D-PRODUCT-3`); if it finds none, it says where to download it
+and where to put it.
+
 ## Layout
 
 |Path|Contents|
@@ -36,7 +72,7 @@ SDL2 development headers (`brew install sdl2-compat pkg-config` on macOS;
 ```sh
 git clone --recurse-submodules https://github.com/Modusmundi/openrustyrian2000
 cd openrustyrian2000
-cargo xtask fetch-data        # freeware Tyrian 2.1 data into data/, verified by SHA-256
+cargo xtask fetch-data        # freeware Tyrian 2000 data into data/, verified by SHA-256
 cargo nextest run --workspace
 ```
 
@@ -71,7 +107,11 @@ Pushing a tag `v<version>` (the workspace version in `Cargo.toml`) runs
 `.github/workflows/release.yml`: five archives (Linux x86_64 and aarch64,
 a universal macOS app, Windows x86_64 and aarch64), each smoke-tested on its
 own OS, plus `SHA256SUMS`, a CycloneDX SBOM and build-provenance attestations,
-in a draft GitHub release.
+in a draft GitHub release. The archives carry the binary, `README.txt`,
+`get-data.sh` or `get-data.ps1` (from `packaging/`), `COPYING` and
+`licenses/SDL2.txt`, and no data; the smoke tests fetch the data, run the
+get-data script against the real zip and play once from the user data
+directory.
 
 The title screen shows `openrustyrian2000-<version>` (both engines), so the version
 bump commit also re-blesses the packaged-smoke golden:
@@ -97,6 +137,7 @@ is the traceability gate run in CI.
 ## Licenses
 
 OpenRustyrian2000 is GPL-2.0-or-later, like OpenTyrian; individual modules keep the
-licenses of the files they port (see `porting/RULES.md`, R13). The Tyrian 2.1
-data is freeware (`licenses/Tyrian.txt`); SDL2 is zlib-licensed
-(`licenses/SDL2.txt`).
+licenses of the files they port (see `porting/RULES.md`, R13). SDL2 is
+zlib-licensed (`licenses/SDL2.txt`). The Tyrian 2000 data is not part of this
+repository or the release archives: it is downloaded from camanis.net, which
+lists it as freeware; the zip itself carries no license text.

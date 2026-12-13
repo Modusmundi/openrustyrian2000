@@ -1413,8 +1413,8 @@ c = "file.c::findDataFiles"
 c_sha = "6183855d5b54"
 rust = "rustyrian_core::file::find_data_files"
 status = "verified"
-verify = ["diff:file::find_data_files_custom_dir", "diff:file::find_data_files_base_path", "diff:file::find_data_files_not_found"]
-notes = "TYRIAN_DIR is a build-time option_env (unset by default; the oracle uses /nonexistent, which never matches)"
+verify = ["diff:file::find_data_files_custom_dir", "diff:file::find_data_files_base_path", "diff:file::find_data_files_not_found", "diff:file::find_data_files_user_data_dir"]
+notes = "TYRIAN_DIR is a build-time option_env (unset by default; the oracle uses /nonexistent, which never matches). D-PRODUCT-3: after every upstream candidate (the cwd included) failed, <user directory>/data is tried (Rust-only test diff:file::find_data_files_user_data_dir)"
 
 [[fn]]
 c = "file.c::dataFileExists"
@@ -3674,9 +3674,9 @@ c = "opentyr.c::main"
 c_sha = "1cdd4c89bdd3"
 rust = "rustyrian_core::opentyr::main"
 status = "verified"
-verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches"]
+verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches", "diff:opentyr::main_missing_data_names_the_download_and_user_data_dir"]
 waived_lines = [{ line = 917, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
-notes = ""
+notes = "D-PRODUCT-3: without --data, the data-not-found fatal message is followed by a second one naming the download URL and <user directory>/data (Rust-only test)"
 
 [[fn]]
 c = "opl.c::operator_advance"
