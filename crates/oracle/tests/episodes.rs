@@ -53,21 +53,33 @@ fn init_both(dir: &Path, from: u8, ep: u8) -> (Diff, Option<i32>, Result<(), Hal
     (d, c, r)
 }
 
-/// Item and level data of all four episodes load identically (episodes 1-3
-/// from `tyrian.hdt`, episode 4 from its level file).
+/// Item and level data of all five episodes load identically (episodes 1-3
+/// from `tyrian.hdt`, episodes 4 and 5 from their level files), both weapon
+/// and enemy banks.
 #[test]
 fn je_init_episode_loads_every_episode() {
-    for ep in 1..=4 {
+    use rustyrian_core::lvlmast::{ENEMY_NUM, ENEMY_START2, WEAP_NUM, WEAP_START2};
+    for ep in 1..=5 {
         let (d, c, _) = init_both(&data_dir(), 0, ep);
         assert_eq!(c, None, "episode {ep}");
-        assert_ne!(
-            d.game.episodes.weapons[1],
-            Default::default(),
+        let w = &d.game.episodes.weapons;
+        assert_ne!(w[1], Default::default(), "episode {ep}");
+        assert!(
+            w[WEAP_START2..=WEAP_NUM]
+                .iter()
+                .any(|w| *w != Default::default()),
+            "episode {ep}"
+        );
+        let en = &d.game.episodes.enemy_dat;
+        assert!(
+            en[ENEMY_START2..=ENEMY_NUM]
+                .iter()
+                .any(|e| *e != Default::default()),
             "episode {ep}"
         );
     }
     // Switching between episodes, and staying on one (no reload).
-    let (_, c, _) = init_both(&data_dir(), 4, 2);
+    let (_, c, _) = init_both(&data_dir(), 5, 2);
     assert_eq!(c, None);
     let (d, c, _) = init_both(&data_dir(), 3, 3);
     assert_eq!((c, d.game.episodes.weapons[1]), (None, Default::default()));
@@ -77,7 +89,7 @@ fn je_init_episode_loads_every_episode() {
 /// `snprintf` truncates.
 #[test]
 fn je_init_episode_missing_files_match() {
-    for ep in [5, 9, 10, 99, 100, 255] {
+    for ep in [6, 9, 10, 99, 100, 255] {
         let (_, c, _) = init_both(&data_dir(), 1, ep);
         assert_eq!(c, Some(1), "episode {ep}");
     }
@@ -90,12 +102,23 @@ fn je_init_episode_missing_files_match() {
 fn je_load_item_dat_truncated_files_match() {
     let hdt = std::fs::read(data_dir().join("tyrian.hdt")).expect("tyrian.hdt");
     let lvl4 = std::fs::read(data_dir().join("tyrian4.lvl")).expect("tyrian4.lvl");
+    let lvl5 = std::fs::read(data_dir().join("tyrian5.lvl")).expect("tyrian5.lvl");
     let lvl1 = std::fs::read(data_dir().join("tyrian1.lvl")).expect("tyrian1.lvl");
     let pos = u32::from_le_bytes(hdt[..4].try_into().expect("4 bytes")) as usize;
     let mut failed = 0;
-    for (i, len) in [0, 2, 4, pos, pos + 100, pos + 5000, hdt.len() - 1]
-        .into_iter()
-        .enumerate()
+    // Cut in the counts, the first weapon bank, and (C decides) later.
+    for (i, len) in [
+        0,
+        2,
+        4,
+        pos,
+        pos + 100,
+        pos + 5000,
+        pos + (hdt.len() - pos) / 2,
+        hdt.len() - 1,
+    ]
+    .into_iter()
+    .enumerate()
     {
         let dir = tmp(&format!("hdt{i}"));
         std::fs::write(dir.join("tyrian1.lvl"), &lvl1).expect("write");
@@ -106,9 +129,15 @@ fn je_load_item_dat_truncated_files_match() {
         failed += usize::from(c.is_some());
     }
     assert!(failed >= 5, "{failed}");
+    // The item data of tyrian4.lvl and tyrian5.lvl spans the three-quarter
+    // mark, so cutting there stops the loader mid-table.
     let dir = tmp("lvl4");
-    std::fs::write(dir.join("tyrian4.lvl"), &lvl4[..lvl4.len() - 10]).expect("write");
+    std::fs::write(dir.join("tyrian4.lvl"), &lvl4[..lvl4.len() * 3 / 4]).expect("write");
     let (_, c, _) = init_both(&dir, 0, 4);
+    assert_eq!(c, Some(1));
+    let dir = tmp("lvl5");
+    std::fs::write(dir.join("tyrian5.lvl"), &lvl5[..lvl5.len() * 3 / 4]).expect("write");
+    let (_, c, _) = init_both(&dir, 0, 5);
     assert_eq!(c, Some(1));
 }
 

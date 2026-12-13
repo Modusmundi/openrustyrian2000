@@ -1364,7 +1364,7 @@ notes = ""
 c = "episodes.c::JE_loadItemDat"
 c_sha = "f9e2d17222b0"
 rust = "rustyrian_core::episodes::je_load_item_dat"
-status = "stale"
+status = "verified"
 verify = ["diff:episodes::je_init_episode_loads_every_episode", "diff:episodes::je_load_item_dat_truncated_files_match", "diff:episodes::je_load_item_dat_episode4_missing_level_file_matches", "diff:episodes::je_load_item_dat_rejects_level_file_without_levels"]
 notes = "R10 guard: an episode-4 level file without levels halts (UF-5, D-UB-EPISODES-1)"
 
@@ -1372,7 +1372,7 @@ notes = "R10 guard: an episode-4 level file without levels halts (UF-5, D-UB-EPI
 c = "episodes.c::JE_initEpisode"
 c_sha = "7c927b7ab731"
 rust = "rustyrian_core::episodes::je_init_episode"
-status = "stale"
+status = "verified"
 verify = ["diff:episodes::je_init_episode_loads_every_episode", "diff:episodes::je_init_episode_missing_files_match"]
 notes = ""
 
@@ -1444,9 +1444,9 @@ notes = ""
 c = "file.c::determineUserDirPath"
 c_sha = "41932b3e4b4f"
 rust = "rustyrian_core::file::determine_user_dir_path"
-status = "stale"
+status = "verified"
 verify = ["diff:file::determine_user_dir_path"]
-notes = "D-PRODUCT-1: openrustyrian2000 instead of opentyrian/OpenTyrian; the TARGET_WIN32 branch is not compiled on the oracle hosts"
+notes = "D-PRODUCT-1: openrustyrian2000 instead of opentyrian2000/OpenTyrian2000; the TARGET_WIN32 branch is not compiled on the oracle hosts"
 
 [[fn]]
 c = "file.c::userFileOpen"
@@ -2122,7 +2122,7 @@ notes = ""
 c = "helptext.c::JE_loadHelpText"
 c_sha = "b50356cdf7ce"
 rust = "rustyrian_core::helptext::je_load_help_text"
-status = "stale"
+status = "verified"
 verify = ["diff:helptext::je_load_help_text_matches_on_real_data", "diff:helptext::je_load_help_text_missing_file_matches", "diff:helptext::je_load_help_text_truncated_file_matches"]
 notes = ""
 
@@ -4261,7 +4261,7 @@ notes = ""
 c = "sprite.c::JE_loadMainShapeTables"
 c_sha = "437dc67e0218"
 rust = "rustyrian_core::sprite::je_load_main_shape_tables"
-status = "stale"
+status = "verified"
 verify = ["diff:sprite::je_load_main_shape_tables_matches_on_real_data", "diff:sprite::je_load_main_shape_tables_missing_file_matches", "diff:sprite::je_load_main_shape_tables_truncated_files_match"]
 notes = ""
 
@@ -4553,9 +4553,9 @@ notes = ""
 c = "varz.c::JE_getShipInfo"
 c_sha = "1f847dcf542d"
 rust = "rustyrian_core::varz::je_get_ship_info"
-status = "stale"
+status = "verified"
 verify = ["diff:varz::je_get_ship_info_matches", "diff:varz::out_of_table_item_reads_are_zero"]
-notes = "D-UB-VARZ-2: item-table reads guarded"
+notes = "D-UB-VARZ-2: item-table reads guarded (custom ships read ships[] past the table for the sheet choice)"
 
 [[fn]]
 c = "varz.c::JE_SGr"
@@ -4745,7 +4745,7 @@ notes = ""
 c = "video.c::init_video"
 c_sha = "0221092fc5dd"
 rust = "rustyrian_core::video::init_video"
-status = "stale"
+status = "verified"
 verify = ["diff:video::init_video_matches_c"]
 notes = ""
 

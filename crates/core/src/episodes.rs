@@ -13,7 +13,8 @@ use crate::game::{EXIT_FAILURE, Flow, Halt};
 use crate::logging::log_fatal;
 use crate::lvllib::{analyze_level, c_string};
 use crate::lvlmast::{
-    ENEMY_NUM, OPTION_NUM, PORT_NUM, POWER_NUM, SHIELD_NUM, SHIP_NUM, SPECIAL_NUM, WEAP_NUM,
+    ENEMY_END1, ENEMY_NUM, ENEMY_START2, OPTION_NUM, PORT_NUM, POWER_NUM, SHIELD_NUM, SHIP_NUM,
+    SPECIAL_NUM, WEAP_END1, WEAP_NUM, WEAP_START2,
 };
 use serde::{Deserialize, Serialize};
 use std::slice::from_mut as one;
@@ -318,7 +319,13 @@ pub fn je_load_item_dat(g: &mut Game) -> Flow {
     let e = &mut g.episodes;
     let f = &mut file;
 
-    for w in e.weapons.iter_mut() {
+    // Two weapon banks, `0..=WEAP_END1` and `WEAP_START2..=WEAP_NUM`.
+    let weapons_bounds = [(0, WEAP_END1), (WEAP_START2, WEAP_NUM)];
+    for w in weapons_bounds
+        .into_iter()
+        .flat_map(|(start, end)| start..end + 1)
+    {
+        let w = &mut e.weapons[w];
         file::file_read_u16_array(f, one(&mut w.drain));
         file::file_read_u8_array(f, one(&mut w.shotrepeat));
         file::file_read_u8_array(f, one(&mut w.multi));
@@ -404,7 +411,13 @@ pub fn je_load_item_dat(g: &mut Game) -> Flow {
         file::file_read_u16_array(f, one(&mut s.cost));
     }
 
-    for d in e.enemy_dat.iter_mut() {
+    // Two enemy banks, `0..=ENEMY_END1` and `ENEMY_START2..=ENEMY_NUM`.
+    let enemies_bounds = [(0, ENEMY_END1), (ENEMY_START2, ENEMY_NUM)];
+    for d in enemies_bounds
+        .into_iter()
+        .flat_map(|(start, end)| start..end + 1)
+    {
+        let d = &mut e.enemy_dat[d];
         file::file_read_u8_array(f, one(&mut d.ani));
         file::file_read_u8_array(f, &mut d.tur);
         file::file_read_u8_array(f, &mut d.freq);

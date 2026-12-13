@@ -179,7 +179,7 @@ pub fn out_name(tag: &str, k: usize, ext: &str) -> String {
 
 /// A fresh user directory `dir/<tag>-user`, seeded from
 /// `tests/scenarios/<name>.userdir` when that exists (copied as is, so a seed
-/// for both engines holds `opentyrian/` and `openrustyrian2000/`).
+/// for both engines holds `opentyrian2000/` and `openrustyrian2000/`).
 pub fn fresh_userdir(root: &Path, name: &str, dir: &Path, tag: &str) -> Result<PathBuf> {
     let userdir = dir.join(format!("{tag}-user"));
     if userdir.exists() {
