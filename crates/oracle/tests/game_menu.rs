@@ -394,7 +394,7 @@ fn je_draw_menu_choices_matches() {
     // whole game per case: capped (see HEAVY_CASES)
     heavy_runner()
         .run(
-            &(0i16..14, 0u8..=11, any::<u8>()),
+            &(0i16..15, 0u8..=11, any::<u8>()),
             |(menu, choices, sel)| {
                 let mut d = setup(500);
                 let f = |g: &mut Game| {
@@ -426,8 +426,8 @@ fn je_draw_main_menu_help_text_matches() {
     heavy_runner()
         .run(
             &(
-                (0i16..14).prop_flat_map(|m| {
-                    let uses_table = m < 3 || m == 9 || m > 10;
+                (0i16..15).prop_flat_map(|m| {
+                    let uses_table = !(3..9).contains(&m);
                     let sel: BoxedStrategy<u8> = if m == 12 {
                         (2u8..=17).boxed()
                     } else if uses_table {
@@ -796,6 +796,70 @@ fn je_quit_request_matches() {
     }
 }
 
+/// The save confirmation dialog (Tyrian 2000) answered by keys and mouse
+/// clicks, and closed by the window, over named and unnamed slots.
+#[test]
+fn je_save_request_matches() {
+    let r = setup(500).game.video.last_output_rect;
+    let click = move |x: i32, y: i32| {
+        let (wx, wy) = (r.x + x * r.w / 320, r.y + y * r.h / 200);
+        vec![
+            Event::MouseButtonDown {
+                button: 1,
+                x: wx,
+                y: wy,
+            },
+            Event::MouseButtonUp {
+                button: 1,
+                x: wx,
+                y: wy,
+            },
+        ]
+    };
+    let cases: Vec<Vec<Event>> = vec![
+        vec![key(40)],
+        vec![key(44)],
+        vec![key(41)],
+        vec![key(80), key(40)],
+        vec![key(79), key(43), key(80), key(40)],
+        vec![key(4), key(41)],
+        click(100, 130),
+        click(200, 130),
+        [
+            click(10, 10),
+            click(150, 140),
+            click(100, 160),
+            vec![key(40)],
+        ]
+        .concat(),
+        vec![Event::Quit],
+    ];
+    for (k, events) in cases.into_iter().enumerate() {
+        let mut d = setup(500);
+        d.game.mouse.has_mouse = k % 2 == 0;
+        let slot = (k % 22) as u8 + 1;
+        d.game.config.save_files[usize::from(slot) - 1].name[..6].copy_from_slice(b"OLDSAV");
+        for e in events.into_iter().chain([key(41)]) {
+            d.inject(e);
+        }
+        let name = *b"NEW NAME      \0";
+        let mut c = (None, false);
+        let mut r = Ok(false);
+        run(
+            &mut d,
+            |_| {},
+            // SAFETY: plain C call on a NUL-terminated name; exit is caught
+            // by the guard.
+            || c.0 = unsafe { guard_call(|| c.1 = b::JE_saveRequest(slot, name.as_ptr().cast())) },
+            |g| r = gm::je_save_request(g, slot, &name),
+        );
+        match c.0 {
+            Some(code) => assert_eq!(r, Err(Halt { code }), "case {k}"),
+            None => assert_eq!(r, Ok(c.1), "case {k}"),
+        }
+    }
+}
+
 /// The quit dialog in a network game, confirmed by Return: the quit packet
 /// goes to the opponent and the game halts (exit code 0) in both engines.
 #[test]
@@ -828,7 +892,7 @@ fn je_quit_request_network_game_matches() {
 #[test]
 fn je_draw_main_menu_help_text_every_branch_matches() {
     // (menu, selection, choices, left power, cube count)
-    let cases: [(i16, u8, u8, bool, u16); 8] = [
+    let cases: [(i16, u8, u8, bool, u16); 9] = [
         (12, 16, 17, false, 1), // joystick configuration
         (0, 2, 7, false, 1),    // help table
         (5, 10, 11, false, 1),  // keyboard configuration, row 10
@@ -837,6 +901,7 @@ fn je_draw_main_menu_help_text_every_branch_matches() {
         (7, 3, 6, false, 0),    // data cubes, none collected
         (3, 3, 6, false, 1),    // any other row
         (10, 4, 6, false, 1),   // one-player arcade
+        (14, 3, 6, false, 1),   // mouse configuration
     ];
     let mut d = setup(500);
     for (menu, sel, choices, left, cubes) in cases {
@@ -864,7 +929,7 @@ fn je_draw_main_menu_help_text_every_branch_matches() {
 #[test]
 fn je_draw_menu_choices_every_menu_matches() {
     let mut d = setup(500);
-    for menu in 0..14i16 {
+    for menu in 0..15i16 {
         for sel in [2u8, 7, 11] {
             let f = |g: &mut Game| {
                 let m = &mut g.game_menu;
@@ -888,9 +953,10 @@ fn je_draw_menu_choices_every_menu_matches() {
 fn front_ids() -> Vec<u8> {
     let list = [
         -1, 4, 9, 3, 8, 2, 5, 10, 1, -1, -1, -1, -1, 7, 8, -1, -1, 0, -1, 4, 0, -1, -1, 3, -1, 4,
-        -1, 4, -1, -1, -1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9,
+        -1, 4, -1, -1, -1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9, 4, 4, 9, 9, 9, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0,
     ];
-    (0..43u8)
+    (0..60u8)
         .filter(|&i| i == 0 || list[usize::from(i)] >= 0)
         .collect()
 }
@@ -898,9 +964,10 @@ fn front_ids() -> Vec<u8> {
 fn rear_ids() -> Vec<u8> {
     let list = [
         -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, 4, 5, -1, -1, 6, -1, -1, 1, 0, -1, 6,
-        -1, 5, -1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1,
+        -1, 5, -1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
     ];
-    (0..43u8)
+    (0..60u8)
         .filter(|&i| i == 0 || list[usize::from(i)] >= 0)
         .collect()
 }
@@ -1023,7 +1090,10 @@ fn draw_ship_illustration_matches() {
 }
 
 /// The simulator frame with every power-control state: weapon rows with
-/// and without a selected item, affordable or not, any costs and powers.
+/// and without power controls, affordable or not, any costs and powers,
+/// the rear-weapon mode hint (two-mode rear weapons, both halves of the
+/// hint cycle). The power flags are only ever set on the front and rear
+/// rows (`JE_itemScreen` sets them each pass), so only those rows get them.
 #[test]
 fn je_weapon_sim_update_matches() {
     // whole game per case: capped (see HEAVY_CASES)
@@ -1038,8 +1108,19 @@ fn je_weapon_sim_update_matches() {
                 (1u8..=11, 1u8..=11),
                 ship_strategy(),
                 (-20i32..200, -20i32..220),
+                (0u8..150, 0u8..=PORT_NUM as u8, any::<bool>()),
             ),
-            |(upgrades, (choices, sub), avail, power, costs, powers, (ship, graphic), pos)| {
+            |(
+                upgrades,
+                (choices, sub),
+                avail,
+                power,
+                costs,
+                powers,
+                (ship, graphic),
+                pos,
+                (sim_time, rear, in_sub),
+            )| {
                 let mut d = setup(2000);
                 let f = |g: &mut Game| {
                     set_ship(g, ship, graphic);
@@ -1047,7 +1128,16 @@ fn je_weapon_sim_update_matches() {
                     m.cur_sel[usize::from(gm::MENU_UPGRADES)] = upgrades;
                     m.cur_sel[usize::from(gm::MENU_UPGRADE_SUB)] = sub;
                     m.menu_choices[usize::from(gm::MENU_UPGRADE_SUB)] = choices;
+                    m.weapon_sim_time = sim_time;
+                    m.cur_menu = i16::from(if in_sub {
+                        gm::MENU_UPGRADE_SUB
+                    } else {
+                        gm::MENU_UPGRADES
+                    });
                     (m.left_power, m.right_power, m.right_power_afford) = power;
+                    if upgrades != 3 && upgrades != 4 {
+                        (m.left_power, m.right_power) = (false, false);
+                    }
                     let slot = usize::from(gm::ITEM_AVAIL_MAP[usize::from(upgrades) - 2]) - 1;
                     g.tyrian2.item_avail[slot] = avail;
                     (g.mainint.upgrade_cost, g.mainint.downgrade_cost) = costs;
@@ -1055,6 +1145,7 @@ fn je_weapon_sim_update_matches() {
                     p.items.ship = ship;
                     p.items.weapon[0].power = powers.0;
                     p.items.weapon[1].power = powers.1;
+                    p.items.weapon[1].id = rear;
                     (p.x, p.y) = pos;
                 };
                 // SAFETY: plain C call; every index is in range per the strategy.
@@ -1383,7 +1474,20 @@ fn menu_cases() -> Vec<MenuCase> {
         menu_case("options: save", MENU_OPTIONS, 3, |_| {}),
         menu_case("options: joystick", MENU_OPTIONS, 6, |_| {}),
         menu_case("options: keyboard", MENU_OPTIONS, 7, |_| {}),
-        menu_case("options: done", MENU_OPTIONS, 8, |_| {}),
+        menu_case("options: mouse", MENU_OPTIONS, 8, |_| {}),
+        menu_case("options: done", MENU_OPTIONS, 9, |_| {}),
+        menu_case("mouse: left button", MENU_MOUSE_CONFIG, 2, |g| {
+            g.config.mouse_settings = [5, 2, 3]
+        }),
+        menu_case("mouse: right button", MENU_MOUSE_CONFIG, 3, |g| {
+            g.config.mouse_settings = [1, 2, 3]
+        }),
+        menu_case("mouse: middle button", MENU_MOUSE_CONFIG, 4, |_| {}),
+        menu_case("mouse: defaults", MENU_MOUSE_CONFIG, 5, |g| {
+            g.config.mouse_settings = [3, 3, 3]
+        }),
+        menu_case("mouse: done", MENU_MOUSE_CONFIG, 6, |_| {}),
+        menu_case("mouse: other row", MENU_MOUSE_CONFIG, 7, |_| {}),
         menu_case("options: other row", MENU_OPTIONS, 4, |_| {}),
         menu_case("next level: exit", MENU_PLAY_NEXT_LEVEL, 5, |g| {
             g.game_menu.menu_choices[usize::from(MENU_PLAY_NEXT_LEVEL)] = 5;
@@ -1811,6 +1915,99 @@ fn je_item_screen_mouse_matches() {
     run_item_screen("mouse", &steps, 0, |_| {});
 }
 
+/// Tyrian 2000 items in every shop row: the new ships (their illustrations
+/// and specs), the bank-2 front and rear weapons (two-mode rear weapons and
+/// their mode hint), and the new sidekicks.
+#[test]
+fn je_item_screen_t2k_shop_matches() {
+    let mut steps = vec!["DOWN", "RETURN", "ESCAPE", "DOWN", "RETURN"];
+    for _row in 2..=8 {
+        steps.extend([
+            "RETURN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "RIGHT",
+            "SLASH",
+            "hold:DOWN:20",
+            "DOWN",
+            "RETURN",
+            "RETURN",
+            "DOWN",
+        ]);
+    }
+    steps.extend(["ESCAPE", "UP", "UP", "RETURN", "ESCAPE"]);
+    steps.extend(NEXT_LEVEL);
+    let shops: [(usize, [u8; 5]); 7] = [
+        (0, [14, 15, 16, 17, 18]),
+        (1, [43, 44, 45, 46, 47]),
+        (2, [9, 48, 49, 50, 51]),
+        (8, [6, 7, 8, 9, 10]),
+        (3, [6, 2, 3, 4, 5]),
+        (5, [30, 31, 32, 33, 34]),
+        (6, [35, 36, 37, 29, 28]),
+    ];
+    for start_ship in [14u8, 17, 18] {
+        run_item_screen("t2k shop", &steps, 0, |g| {
+            for (row, items) in shops {
+                g.tyrian2.item_avail[row][..5].copy_from_slice(&items);
+                g.tyrian2.item_avail_max[row] = 5;
+            }
+            let p = &mut g.player.player[0];
+            p.items.ship = start_ship;
+            p.items.weapon[1].id = 9;
+            p.weapon_mode = 2;
+        });
+    }
+}
+
+/// The mouse configuration menu (Tyrian 2000) by keys and mouse: every
+/// button setting cycled through its wrap, the defaults, and back.
+#[test]
+fn je_item_screen_mouse_config_matches() {
+    let to_mouse = ["DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "RETURN"];
+    let s = steps(&[
+        &TO_OPTIONS,
+        &to_mouse,
+        &[
+            "RETURN", "RETURN", "RETURN", "DOWN", "RETURN", "DOWN", "RETURN", "RETURN", "DOWN",
+            "RETURN", "UP", "UP", "UP", "RETURN",
+        ],
+        &[
+            "click:200:42",
+            "click:200:42",
+            "click:200:66",
+            "click:200:90",
+            "click:200:114",
+            "click:200:138",
+        ],
+        &TO_OPTIONS[1..],
+        &to_mouse,
+        &["DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "RETURN", "ESCAPE"],
+        &NEXT_LEVEL,
+    ]);
+    run_item_screen("mouse config", &s, 0, |g| {
+        g.config.mouse_settings = [5, 1, 3];
+    });
+}
+
+/// Saving from the save menu asks for confirmation (Tyrian 2000): declined,
+/// then accepted by keys and by mouse.
+#[test]
+fn je_item_screen_save_confirmation_matches() {
+    let s = steps(&[
+        &TO_OPTIONS,
+        &["DOWN", "RETURN"], // save menu
+        &["RETURN", "RETURN", "ESCAPE"],
+        &["DOWN", "RETURN", "RETURN", "RETURN"],
+        &["DOWN", "RETURN", "RETURN", "click:100:135"],
+        &["DOWN", "RETURN", "RETURN", "RIGHT", "RETURN"],
+        &["ESCAPE", "ESCAPE"],
+        &NEXT_LEVEL,
+    ]);
+    run_item_screen("save confirmation", &s, 0, |_| {});
+}
+
 /// Rust only: shops listing more items than the screen's tables hold, and
 /// selections outside the lists, never panic (`D-UB-GAMEMENU-2`).
 #[test]
@@ -1830,6 +2027,20 @@ fn je_item_screen_guards() {
     rig.g.varz.map_origin = 0;
     rig.g.varz.map_p_num = 2;
     rig.g.varz.map_planet = [0, 40, 0, 0, 0];
+    let _ = gm::je_item_screen(&mut rig.g);
+
+    // mouse button settings outside 1..=5 (damaged config) in the mouse menu
+    let mut rig = ScriptRig::from_fixture(
+        &shop_script(
+            &[
+                "DOWN", "DOWN", "DOWN", "RETURN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN",
+                "RETURN", "ESCAPE",
+            ],
+            0,
+        ),
+        500,
+    );
+    rig.g.config.mouse_settings = [0, 9, 255];
     let _ = gm::je_item_screen(&mut rig.g);
 }
 
