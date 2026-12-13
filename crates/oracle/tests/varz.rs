@@ -500,7 +500,7 @@ proptest! {
         used in prop::collection::vec(any::<bool>(), 200),
         rep_used in prop::collection::vec(any::<bool>(), 20),
         calls in prop::collection::vec(
-            (any::<i16>(), -40i16..230, any::<i16>(), prop_oneof![0i16..53, Just(98)], any::<bool>(), any::<bool>(), any::<bool>(), any::<u8>()),
+            (any::<i16>(), -40i16..230, any::<i16>(), prop_oneof![0i16..54, Just(98), Just(198)], any::<bool>(), any::<bool>(), any::<bool>(), any::<u8>()),
             1..20,
         ),
     ) {
@@ -532,12 +532,17 @@ proptest! {
         temp: u8,
         p in 0usize..=1,
         players in (player_values(), player_values()),
-        modes: (bool, bool, bool),
+        modes: (bool, bool, bool, bool),
     ) {
         let mut d = fixture(frame, |g| {
             tweak_player(g, 0, players.0);
             tweak_player(g, 1, players.1);
-            (g.config.two_player_mode, g.config.galaga_mode, g.config.you_are_cheating) = modes;
+            (
+                g.config.two_player_mode,
+                g.config.galaga_mode,
+                g.config.you_are_cheating,
+                g.config.timed_battle_mode,
+            ) = modes;
         });
         // SAFETY: a valid pointer to C's `player[p]`.
         let c = unsafe { b::JE_playerDamage(temp, &raw mut b::player[p]) };
@@ -615,7 +620,7 @@ proptest! {
 #[test]
 fn explosion_types_outside_the_table_set_nothing() {
     let mut d = Diff::new();
-    for t in [53i16, 97, 99, 255, -1, i16::MIN] {
+    for t in [54i16, 97, 99, 197, 255, -1, i16::MIN] {
         vz::je_setup_explosion(&mut d.game, 10, 10, 0, t, false, false);
     }
     assert_eq!(d.game.varz, State::default());
