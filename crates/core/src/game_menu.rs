@@ -3798,9 +3798,3 @@ fn change_volume(g: &mut Game, music: i32, fx: i32) {
     g.nortsong.tyr_music_volume = m;
     g.nortsong.fx_volume = f;
 }
-
-// T2K-STUB(JE_saveRequest): owned by MenusSlice
-#[doc(alias = "JE_saveRequest")]
-pub fn je_save_request(_g: &mut Game, _slot: u8, _savename: &[u8]) -> Flow<bool> {
-    Ok(true)
-}

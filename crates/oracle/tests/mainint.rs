@@ -1201,7 +1201,11 @@ fn high_score_check_timed_battle_matches_c() {
         (2, 100, &[][..]), // no high score
     ] {
         let s = input(keys, &[], &[(1500, "text \"TB\"")]);
-        let out = screen_run(
+        let out = if keys.is_empty() {
+            screen_run_quiet
+        } else {
+            screen_run
+        }(
             &s,
             timed_battle_setup(selection, cash),
             // SAFETY: plain C call on the test thread.
@@ -1325,9 +1329,15 @@ fn operation_load_matches_c() {
 
 #[test]
 fn operation_save_matches_c() {
-    // Name editing (backspace, typing past the limit), then Enter saves.
+    // Name editing (backspace, typing past the limit), then Enter and the
+    // confirmation (JE_saveRequest) saves.
     let s = input(
-        &[(1500, "BACKSPACE"), (2000, "BACKSPACE"), (4000, "RETURN")],
+        &[
+            (1500, "BACKSPACE"),
+            (2000, "BACKSPACE"),
+            (4000, "RETURN"),
+            (5000, "RETURN"),
+        ],
         &[],
         &[(3000, "text \"PILOT 1234567890XYZ\"")],
     );
@@ -1343,11 +1353,13 @@ fn operation_save_matches_c() {
     );
     assert_eq!(out, Ok(()));
 
-    // Escape, the cancel button, the OK button.
+    // Escape, the cancel button, the OK button declined, the OK button
+    // confirmed by a click.
     for (keys, clicks) in [
         (&[(1500, "ESCAPE")][..], &[][..]),
         (&[][..], &[(1500, 20, 20, 1), (2500, 190, 130, 1)][..]),
-        (&[][..], &[(1500, 100, 130, 1)][..]),
+        (&[(2500, "ESCAPE")][..], &[(1500, 100, 130, 1)][..]),
+        (&[][..], &[(1500, 100, 130, 1), (2500, 100, 130, 1)][..]),
     ] {
         let s = input(keys, clicks, &[(1200, "text \"Q\"")]);
         let out = screen_run(
@@ -1572,11 +1584,11 @@ fn end_level_ani_matches_c() {
                 enemies: (5, 8),
                 ..base
             },
-            &[(30000u32, "SPACE")][..],
+            &[(3000u32, "SPACE"), (40000, "SPACE")][..],
         ),
         (
             LevelEnd {
-                timed_battle: Some((7, 0)),
+                timed_battle: Some((7, 1)),
                 ..base
             },
             &[(1500, "SPACE"), (4000, "SPACE")][..],
@@ -1785,7 +1797,7 @@ fn next_episode_super_carrot_matches_c() {
     for seed in 0..60u64 {
         let mut rig = Rig::from_fixture(&s, 500);
         rig.g.episodes.initial_episode_num = 1;
-        rig.g.episodes.episode_num = 4;
+        rig.g.episodes.episode_num = 5;
         rig.g.params.constant_play = false;
         rig.g.player.player[0].items.weapon[0].id = 1;
         rustyrian_core::mtrand::mt_srand(&mut rig.g, seed);

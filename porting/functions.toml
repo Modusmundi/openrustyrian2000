@@ -2662,7 +2662,7 @@ notes = ""
 c = "mainint.c::JE_nextEpisode"
 c_sha = "7015e6f08695"
 rust = "rustyrian_core::mainint::je_next_episode"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::next_episode_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::next_episode_super_carrot_matches_c"]
 notes = ""
 
@@ -2670,7 +2670,7 @@ notes = ""
 c = "mainint.c::JE_initPlayerData"
 c_sha = "9ac7202c0ac6"
 rust = "rustyrian_core::mainint::je_init_player_data"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::init_player_data_matches_c"]
 notes = ""
 
@@ -2678,7 +2678,7 @@ notes = ""
 c = "mainint.c::JE_sortHighScores"
 c_sha = "284782e3bc71"
 rust = "rustyrian_core::mainint::je_sort_high_scores"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::sort_high_scores_match_c"]
 notes = ""
 
@@ -2686,7 +2686,7 @@ notes = ""
 c = "mainint.c::JE_highScoreScreen"
 c_sha = "1c3f870fe9c8"
 rust = "rustyrian_core::mainint::je_high_score_screen"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::high_score_screen_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
 notes = ""
 
@@ -2742,8 +2742,8 @@ notes = ""
 c = "mainint.c::JE_highScoreCheck"
 c_sha = "efa6e8fe5624"
 rust = "rustyrian_core::mainint::je_high_score_check"
-status = "stale"
-verify = ["diff:mainint::high_score_check_matches_c", "diff:mainint::high_score_check_long_name_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
+status = "verified"
+verify = ["diff:mainint::high_score_check_matches_c", "diff:mainint::high_score_check_timed_battle_matches_c", "diff:mainint::high_score_check_long_name_matches_c", "diff:mainint::next_episode_with_high_score_matches_c", "diff:mainint::screens_load_the_shop_sheet_when_missing_match_c"]
 notes = ""
 
 [[fn]]
@@ -2774,7 +2774,7 @@ notes = "Removed by Tyrian 2000 (JE_sortHighScores sorts t2kHighScores inline); 
 c = "mainint.c::JE_playCredits"
 c_sha = "ae3a6edb039e"
 rust = "rustyrian_core::mainint::je_play_credits"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::play_credits_matches_c", "diff:mainint::play_credits_for_a_minute_matches_c", "diff:mainint::play_credits_missing_file_halts_like_c", "diff:mainint::play_credits_truncated_file_halts_like_c", "diff:mainint::play_credits_to_the_end_matches_c"]
 notes = "lines 2499, 2502, 2506-2508 (fade_song, closing-song restart) are reached only at the end of the 7860-tick roll, by the #[ignore]d play_credits_to_the_end_matches_c (about 160 s), which coverage and nightly run"
 
@@ -2782,7 +2782,7 @@ notes = "lines 2499, 2502, 2506-2508 (fade_song, closing-song restart) are reach
 c = "mainint.c::JE_endLevelAni"
 c_sha = "a9add9ff7273"
 rust = "rustyrian_core::mainint::je_end_level_ani"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::end_level_ani_matches_c"]
 notes = ""
 
@@ -2814,7 +2814,7 @@ notes = ""
 c = "mainint.c::JE_operation"
 c_sha = "9581c2558b57"
 rust = "rustyrian_core::mainint::je_operation"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::operation_load_matches_c", "diff:mainint::operation_save_matches_c", "diff:mainint::operation_on_last_slot_does_nothing", "diff:mainint::load_screen_keyboard_matches_c"]
 notes = ""
 
@@ -2822,7 +2822,7 @@ notes = ""
 c = "mainint.c::JE_inGameDisplays"
 c_sha = "83e8f4f3078e"
 rust = "rustyrian_core::mainint::je_in_game_displays"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::hud_drawing_matches_c", "diff:mainint::in_game_displays_special_graphic_zero_draws_nothing"]
 notes = ""
 
@@ -2846,7 +2846,7 @@ notes = ""
 c = "mainint.c::JE_playerMovement"
 c_sha = "b99d0e4d0724"
 rust = "rustyrian_core::mainint::je_player_movement"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::player_movement_matches_c", "diff:mainint::player_movement_edge_cases_match_c", "diff:mainint::player_movement_joystick_matches_c", "diff:mainint::player_movement_netplay_matches_c", "diff:mainint::player_movement_net_session_matches_c", "diff:mainint::player_movement_records_demo_matches_c", "diff:mainint::player_movement_demo_end_matches_c", "diff:mainint::link_gun_above_the_screen_matches_c", "diff:mainint::player_functions_follow_demo_500_match_c", "diff:mainint::player_functions_follow_demo_2000_match_c", "diff:mainint::movement_and_collision_guards_hold"]
 waived_lines = [{ line = 3435, reason = "unreachable: inside `if (!endLevel)` with no assignment of endLevel in between, `if (endLevel)` is never true" }, { line = 3436, reason = "unreachable: closing brace of the dead `if (endLevel)` body (line 3435)" }, { line = 4160, reason = "unreachable: playerNum_ is 1 or 2 (JE_mainGamePlayerFunctions is the only caller)" }]
 notes = ""
@@ -2871,7 +2871,7 @@ notes = ""
 c = "mainint.c::JE_playerCollide"
 c_sha = "f29a44490e0e"
 rust = "rustyrian_core::mainint::je_player_collide"
-status = "stale"
+status = "verified"
 verify = ["diff:mainint::player_collide_matches_c", "diff:mainint::player_collide_edge_cases_match_c", "diff:mainint::player_functions_follow_demo_500_match_c", "diff:mainint::player_functions_follow_demo_2000_match_c", "diff:mainint::movement_and_collision_guards_hold"]
 notes = ""
 
