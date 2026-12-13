@@ -2767,8 +2767,8 @@ c = "mainint.c::JE_sort"
 c_sha = "523e853c6d14"
 rust = "rustyrian_core::mainint::je_sort"
 status = "gone"
-verify = ["diff:mainint::sort_high_scores_match_c"]
-notes = ""
+verify = []
+notes = "Removed by Tyrian 2000 (JE_sortHighScores sorts t2kHighScores inline); Rust port deleted."
 
 [[fn]]
 c = "mainint.c::JE_playCredits"
