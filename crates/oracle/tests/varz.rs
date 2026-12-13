@@ -361,6 +361,9 @@ proptest! {
         graphics in prop::collection::vec(1u8..=15, 10),
         still: (bool, bool),
     ) {
+        // UF-53: player 1's custom ship makes C read `ships[ship]` past the
+        // table, which the sanitized oracle aborts on by design.
+        prop_assume!(!(cfg!(ot_ref_sanitize) && ships.0 > 90));
         let d = fixture(frame, |g| {
             g.player.player[0].items.ship = ships.0;
             g.player.player[1].items.ship = ships.1;
