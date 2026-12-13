@@ -13,7 +13,7 @@ use crate::memreader::{self as mr, MemReader};
 use crate::memwriter::{self as mw, MemWriter};
 use crate::mtrand::mt_rand;
 use crate::player::{FRONT_WEAPON, LEFT_SIDEKICK, PlayerItems, REAR_WEAPON, RIGHT_SIDEKICK};
-use crate::varz::{SA_ARCADE, SA_NONE, SA_NORTSHIPZ, SA_SUPERTYRIAN};
+use crate::varz::{SA_ARCADE, SA_LASTSHIP, SA_NONE, SA_SUPERTYRIAN};
 use serde::{Deserialize, Serialize};
 
 pub const SAVE_FILES_NUM: usize = 11 * 2;
@@ -280,7 +280,7 @@ pub struct State {
     pub midi_port: u8,
     /// FKA `NortSong.soundEffects`.
     pub sound_effects: u8,
-    /// SW 1.0 and SW/Reg 1.1 = 0 or 1; EA 1.2 = 2.
+    /// SW 1.0 and SW/Reg 1.1 = 0 or 1; EA 1.2 = 2; T2K = 3.
     pub version_num: u8,
     /// FKA `Joystick.joyButtonAssign`.
     pub joy_button_assign: [u8; 4],
@@ -413,6 +413,7 @@ pub fn load_open_tyrian_config(g: &mut Game) {
     g.video.fullscreen_display = -1;
     crate::video_scale::set_scaler_by_name(g, DEFAULT_SCALER_NAME);
     g.config.key_settings = DEFAULT_KEY_SETTINGS;
+    g.config.mouse_settings = DEFAULT_MOUSE_SETTINGS;
 
     let mut file = file::user_file_open(g, OPENTYRIAN_CONFIG_FILENAME, "r");
     if file.error {
@@ -493,6 +494,23 @@ pub fn load_open_tyrian_config(g: &mut Game) {
                     .get_scancode_from_name(&String::from_utf8_lossy(&key_name));
                 if scancode != SDL_SCANCODE_UNKNOWN {
                     g.config.key_settings[i] = scancode as u32;
+                }
+            }
+        }
+    }
+
+    let mouse_settings = &mut g.config.mouse_settings;
+    if let Some(section) = cf::config_find_section(&mut g.config.opentyrian_config, b"mouse", None)
+    {
+        for (i, name) in MOUSE_SETTING_NAMES.iter().enumerate() {
+            let mut mouse_value = None;
+            if cf::config_get_string_option(section, name.as_bytes(), &mut mouse_value) {
+                let mouse_value = mouse_value.unwrap_or(b"");
+                if let Some(val) = MOUSE_SETTING_VALUES
+                    .iter()
+                    .position(|v| v.as_bytes() == mouse_value)
+                {
+                    mouse_settings[i] = val as u8 + 1;
                 }
             }
         }
@@ -613,7 +631,7 @@ pub fn load_configuration(g: &mut Game) {
             c.j_configure = 1;
         }
         // Game resets version number; ShipEdit doesn't.
-        c.version_num = 2;
+        c.version_num = 3;
 
         if n.tyr_music_volume > 255 {
             n.tyr_music_volume = 255;
@@ -632,7 +650,7 @@ pub fn load_configuration(g: &mut Game) {
         c.game_speed = 4;
         c.input_device_ = 0;
         c.j_configure = 0;
-        c.version_num = 2;
+        c.version_num = 3;
         c.processor_type = 3;
         c.midi_port = 1;
         c.sound_effects = 1;
@@ -678,6 +696,15 @@ pub fn save_open_tyrian_config(g: &mut Game) {
             .get_scancode_name(g.config.key_settings[i] as i32);
         let key_name = (!key_name.is_empty()).then_some(key_name.as_bytes());
         cf::config_set_string_option(section, name.as_bytes(), key_name);
+    }
+
+    // Tyrian 2000 doesn't save mouse settings, so we do it ourselves
+    let section = cf::config_find_or_add_section(config, b"mouse", None);
+
+    for (i, name) in MOUSE_SETTING_NAMES.iter().enumerate() {
+        // Every writer of `mouseSettings` stores 1..=5.
+        let value = MOUSE_SETTING_VALUES[usize::from(g.config.mouse_settings[i]) - 1];
+        cf::config_set_string_option(section, name.as_bytes(), Some(value.as_bytes()));
     }
 
     let mut file = file::user_file_open(g, OPENTYRIAN_CONFIG_FILENAME, "w");
@@ -827,6 +854,7 @@ pub fn je_load_game(g: &mut Game, slot: u8) -> Flow {
     c.two_player_mode = false;
     c.extra_game = false;
     c.galaga_mode = false;
+    c.timed_battle_mode = false;
 
     c.initial_difficulty = c.save_files[s].initial_difficulty as i8;
     c.game_has_repeated = c.save_files[s].game_has_repeated;
@@ -847,7 +875,7 @@ pub fn je_load_game(g: &mut Game, slot: u8) -> Flow {
     if c.super_arcade_mode != SA_NONE {
         c.one_player_action = true;
     }
-    if c.super_arcade_mode > SA_NORTSHIPZ {
+    if c.super_arcade_mode > SA_LASTSHIP {
         c.super_arcade_mode = SA_NONE;
     }
 
@@ -960,6 +988,11 @@ pub fn je_init_processor_type(g: &mut Game) {
 
 #[doc(alias = "saveConfiguration")]
 pub fn save_configuration(g: &mut Game) {
+    // Don't save nothing
+    if !g.config.configuration_loaded {
+        return;
+    }
+
     let mut data = [0u8; 28];
 
     let mut writer = MemWriter::new(&mut data);
@@ -1029,6 +1062,10 @@ pub fn load_saves(g: &mut Game) {
         let mut data = [0u8; SAVE_FILE_SIZE + 4];
         file::file_read_exactly(&mut file, &mut data);
 
+        // T2K High Scores are unencrypted after the save data
+        let mut t2k_data = [0u8; T2K_HIGH_SCORES_SIZE];
+        file::file_read_exactly(&mut file, &mut t2k_data);
+
         invalid |= file.error;
 
         if file.error {
@@ -1043,6 +1080,33 @@ pub fn load_saves(g: &mut Game) {
         file::file_close(&mut file);
 
         invalid |= !decrypt_save_data(&mut data);
+
+        // C writes `playerName[len]` unchecked; a name length past the 30-byte
+        // buffer rejects the save (D-UB-T2K-SCORE-NAME).
+        invalid |= !t2k_name_lengths_valid(&t2k_data);
+
+        // The fork exits before reading the T2K block if the save is short or
+        // fails its checksum, so the block is only parsed from a fully read,
+        // valid save.
+        if !invalid {
+            let mut reader = MemReader::new(&t2k_data);
+            let r = &mut reader;
+
+            for (z, row) in g.config.t2k_high_scores.iter_mut().enumerate() {
+                for e in row.iter_mut() {
+                    e.score = mr::mem_read_s32(r);
+                    if z >= 10 {
+                        mr::mem_reader_skip(r, 4); // Unknown long int that seems to have no effect
+                    }
+                    let len = mr::mem_read_u8(r);
+                    mr::mem_read_char_array(r, &mut e.player_name[..29]);
+                    e.player_name[usize::from(len)] = 0;
+                    e.difficulty = mr::mem_read_u8(r);
+                }
+            }
+
+            debug_assert!(reader.size() == 0 && !reader.error);
+        }
 
         let mut reader = MemReader::new(&data);
         let r = &mut reader;
@@ -1099,30 +1163,85 @@ pub fn load_saves(g: &mut Game) {
             g.config.save_files[i].name[14] = 0;
 
             g.config.save_files[i].high_score1 = ((mt_rand(g) % 20 + 1) * 1000) as i32;
-            // T2K-TODO(loadSaves): the name tables are now loaded globals; the
-            // T2K high score block is not ported yet.
-            let name: Vec<u8> = if i % 6 < 3 {
+            if i % 6 < 3 {
                 g.config.save_files[i].high_score2 = 0;
-                let k = (mt_rand(g) % g.config.default_high_score_names.len() as u64) as usize;
-                g.config.default_high_score_names[k].to_vec()
+                let name = default_high_score_name(g);
+                strcpy(&mut g.config.save_files[i].high_score_name, &name);
             } else {
                 g.config.save_files[i].high_score2 = ((mt_rand(g) % 20 + 1) * 1000) as i32;
-                let k = (mt_rand(g) % g.config.default_team_names.len() as u64) as usize;
-                g.config.default_team_names[k].to_vec()
-            };
-            let n = strlen(&name);
-            g.config.save_files[i].high_score_name[..=n].copy_from_slice(&name[..=n]);
+                let name = default_team_name(g);
+                strcpy(&mut g.config.save_files[i].high_score_name, &name);
+            }
             g.config.save_files[i].high_score_diff = 0;
         }
 
         g.config.editor_item_avail = INITIAL_EDITOR_ITEM_AVAIL;
 
         g.config.editor_level = 800;
+
+        for z in 0..10 {
+            for y in 0..3 {
+                // Timed Battle scores
+                g.config.t2k_high_scores[z][y].score = ((mt_rand(g) % 50 + 1) * 100) as i32;
+                let name = default_high_score_name(g);
+                strcpy(&mut g.config.t2k_high_scores[z][y].player_name, &name);
+            }
+        }
+        for z in 10..20 {
+            for y in 0..3 {
+                // Main Game scores
+                g.config.t2k_high_scores[z][y].score = ((mt_rand(g) % 20 + 1) * 1000) as i32;
+                if z & 1 != 0 {
+                    let name = default_team_name(g);
+                    strcpy(&mut g.config.t2k_high_scores[z][y].player_name, &name);
+                } else {
+                    let name = default_high_score_name(g);
+                    strcpy(&mut g.config.t2k_high_scores[z][y].player_name, &name);
+                }
+            }
+        }
     }
+
+    g.config.configuration_loaded = true;
+}
+
+/// Whether every name length byte of the T2K high-score block indexes
+/// `playerName[30]`.
+fn t2k_name_lengths_valid(t2k_data: &[u8; T2K_HIGH_SCORES_SIZE]) -> bool {
+    const SHORT: usize = 4 + 1 + 29 + 1;
+    const LONG: usize = 4 + 4 + 1 + 29 + 1;
+    let (timed, main) = t2k_data.split_at(10 * 3 * SHORT);
+    timed.as_chunks::<SHORT>().0.iter().all(|e| e[4] <= 29)
+        && main.as_chunks::<LONG>().0.iter().all(|e| e[8] <= 29)
+}
+
+/// `defaultHighScoreNames[mt_rand() % COUNTOF(defaultHighScoreNames)]`.
+fn default_high_score_name(g: &mut Game) -> [u8; 23] {
+    let k = (mt_rand(g) % g.config.default_high_score_names.len() as u64) as usize;
+    g.config.default_high_score_names[k]
+}
+
+/// `defaultTeamNames[mt_rand() % COUNTOF(defaultTeamNames)]`.
+fn default_team_name(g: &mut Game) -> [u8; 25] {
+    let k = (mt_rand(g) % g.config.default_team_names.len() as u64) as usize;
+    g.config.default_team_names[k]
+}
+
+/// `strcpy(dst, src)`: the name tables hold NUL-terminated strings shorter
+/// than every destination.
+fn strcpy(dst: &mut [u8], src: &[u8]) {
+    let n = strlen(src);
+    dst[..n].copy_from_slice(&src[..n]);
+    dst[n] = 0;
 }
 
 #[doc(alias = "saveSaves")]
 pub fn save_saves(g: &mut Game) {
+    // Don't save nothing
+    if !g.config.configuration_loaded {
+        return;
+    }
+
     let mut data = [0u8; SAVE_FILE_SIZE + 4];
 
     let mut writer = MemWriter::new(&mut data);
@@ -1164,6 +1283,26 @@ pub fn save_saves(g: &mut Game) {
 
     encrypt_save_data(&mut data);
 
+    // T2K High Scores are unencrypted after the save data
+    let mut t2k_data = [0u8; T2K_HIGH_SCORES_SIZE];
+
+    let mut t2k_writer = MemWriter::new(&mut t2k_data);
+    let w = &mut t2k_writer;
+
+    for (z, row) in g.config.t2k_high_scores.iter().enumerate() {
+        for e in row.iter() {
+            mw::mem_write_s32(w, e.score);
+            if z >= 10 {
+                mw::mem_write_s32(w, 0x12345678); // Unknown long int that seems to have no effect
+            }
+            mw::mem_write_u8(w, strlen(&e.player_name) as u8);
+            mw::mem_write_char_array(w, &e.player_name[..29]);
+            mw::mem_write_u8(w, e.difficulty);
+        }
+    }
+
+    debug_assert!(t2k_writer.size() == 0 && !t2k_writer.error);
+
     let mut file = file::user_file_open(g, TYRIAN_SAVE_FILENAME, "wb");
     if file.error {
         let message = format!(
@@ -1174,6 +1313,7 @@ pub fn save_saves(g: &mut Game) {
         g.platform.log_error(LOG_CATEGORY, &message);
     } else {
         file::file_write(&mut file, &data);
+        file::file_write(&mut file, &t2k_data);
         file::file_flush(&mut file);
 
         if file.error {

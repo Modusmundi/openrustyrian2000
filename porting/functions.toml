@@ -250,18 +250,18 @@ notes = ""
 c = "config.c::loadOpenTyrianConfig"
 c_sha = "5d94137aab74"
 rust = "rustyrian_core::config::load_open_tyrian_config"
-status = "stale"
-verify = ["diff:config::load_open_tyrian_config_matches", "diff:config::load_configuration_matches"]
-waived_lines = [{ line = 270, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }, { line = 275, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }]
+status = "verified"
+verify = ["diff:config::load_open_tyrian_config_matches", "diff:config::load_configuration_matches", "diff:config::load_open_tyrian_config_applies_options"]
+waived_lines = [{ line = 236, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }, { line = 241, reason = "unreachable: config_parse only returns true (its failures exit through config_oom)" }]
 notes = "key names reach SDL_GetScancodeFromName through from_utf8_lossy (the Platform method takes &str); SDL's names are ASCII, so non-UTF-8 names match nothing either way"
 
 [[fn]]
 c = "config.c::saveOpenTyrianConfig"
 c_sha = "dc40abd2734d"
 rust = "rustyrian_core::config::save_open_tyrian_config"
-status = "stale"
+status = "verified"
 verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
-waived_lines = [{ line = 317, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 327, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }]
+waived_lines = [{ line = 303, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 313, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }, { line = 326, reason = "out of memory adding a config section (allocation failure aborts in Rust)" }]
 notes = ""
 
 [[fn]]
@@ -292,7 +292,7 @@ notes = ""
 c = "config.c::JE_loadGame"
 c_sha = "e46ae7498268"
 rust = "rustyrian_core::config::je_load_game"
-status = "stale"
+status = "verified"
 verify = ["diff:config::je_save_game_and_je_load_game_match"]
 notes = ""
 
@@ -316,7 +316,7 @@ notes = ""
 c = "config.c::loadConfiguration"
 c_sha = "561abac42b00"
 rust = "rustyrian_core::config::load_configuration"
-status = "stale"
+status = "verified"
 verify = ["diff:config::load_configuration_matches"]
 notes = "upstream's data[28] is uninitialized; the port zero-fills it like the oracle, and every value read from it is overwritten when the read fails"
 
@@ -324,24 +324,24 @@ notes = "upstream's data[28] is uninitialized; the port zero-fills it like the o
 c = "config.c::saveConfiguration"
 c_sha = "a5f344488a85"
 rust = "rustyrian_core::config::save_configuration"
-status = "stale"
-verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
+status = "verified"
+verify = ["diff:config::save_configuration_matches", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match", "diff:config::saves_are_skipped_until_loaded"]
 notes = ""
 
 [[fn]]
 c = "config.c::loadSaves"
 c_sha = "58eab36bfd3f"
 rust = "rustyrian_core::config::load_saves"
-status = "stale"
-verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::load_saves_damaged_files_match", "diff:config::load_saves_missing_file_matches", "diff:config::load_saves_each_checksum_failure_matches"]
-notes = ""
+status = "verified"
+verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::load_saves_damaged_files_match", "diff:config::load_saves_missing_file_matches", "diff:config::load_saves_each_checksum_failure_matches", "diff:config::load_saves_rejects_out_of_range_t2k_name_lengths"]
+notes = "T2K name lengths past playerName[30] reject the save (D-UB-T2K-SCORE-NAME)"
 
 [[fn]]
 c = "config.c::saveSaves"
 c_sha = "329a1cde15f2"
 rust = "rustyrian_core::config::save_saves"
-status = "stale"
-verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match"]
+status = "verified"
+verify = ["diff:config::save_saves_and_load_saves_round_trip", "diff:config::save_files_unwritable_dir_matches", "diff:config::save_files_write_errors_match", "diff:config::saves_are_skipped_until_loaded"]
 notes = ""
 
 [[fn]]
@@ -905,7 +905,7 @@ notes = ""
 c = "destruct.c::JE_introScreen"
 c_sha = "4aee224357e6"
 rust = "rustyrian_core::destruct::je_intro_screen"
-status = "stale"
+status = "verified"
 verify = ["diff:destruct::screens_match_c", "diff:destruct::destruct_game_matches_c"]
 notes = ""
 
@@ -2356,9 +2356,9 @@ notes = ""
 c = "keyboard.c::handleSdlEvents"
 c_sha = "ba452ec4c3c9"
 rust = "rustyrian_core::keyboard::handle_sdl_events"
-status = "stale"
+status = "verified"
 verify = ["diff:keyboard::handle_sdl_events_matches_c", "diff:keyboard::out_of_range_scancodes_are_ignored"]
-waived_lines = [{ line = 262, reason = "unreachable: SDL's 32-byte text field is NUL at index 31, so a 2-byte lead never sits at the last index" }]
+waived_lines = [{ line = 264, reason = "unreachable: SDL's 32-byte text field is NUL at index 31, so a 2-byte lead never sits at the last index" }]
 notes = ""
 
 [[fn]]
@@ -3673,9 +3673,9 @@ notes = ""
 c = "opentyr.c::main"
 c_sha = "1cdd4c89bdd3"
 rust = "rustyrian_core::opentyr::main"
-status = "stale"
+status = "verified"
 verify = ["diff:opentyr::main_help_matches", "diff:opentyr::main_bad_argument_matches", "diff:opentyr::main_missing_data_matches", "diff:opentyr::main_logos_title_quit_matches", "diff:opentyr::main_sdl_init_failure_matches", "diff:opentyr::main_old_data_versions_match", "diff:opentyr::main_options_logos_title_quit_match", "diff:opentyr::main_xmas_missing_matches", "diff:opentyr::main_network_init_failure_matches"]
-waived_lines = [{ line = 918, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
+waived_lines = [{ line = 917, reason = "needs a game played to the end of SuperTyrian (trentWin); the parity journeys cover JE_main, not this ending" }]
 notes = ""
 
 [[fn]]
@@ -3971,9 +3971,9 @@ notes = ""
 c = "params.c::JE_paramCheck"
 c_sha = "4e5abb0bbeac"
 rust = "rustyrian_core::params::je_param_check"
-status = "stale"
+status = "verified"
 verify = ["diff:params::je_param_check_matches", "diff:params::je_param_check_paths_match"]
-waived_lines = [{ line = 219, reason = "default: assert(false); option values come only from the table" }, { line = 262, reason = "default: assert(false); j indexes the 8 legacy names" }]
+waived_lines = [{ line = 220, reason = "default: assert(false); option values come only from the table" }, { line = 267, reason = "default: assert(false); j indexes the 8 legacy names" }]
 notes = ""
 
 [[fn]]

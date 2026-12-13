@@ -369,20 +369,21 @@ fn main_sdl_init_failure_matches() {
 /// freeware files are present, so `findDataFiles` succeeds.
 #[test]
 fn main_old_data_versions_match() {
-    for (version, name) in [(11u16, "v10"), (13, "t2000")] {
+    // v1.0/v1.1 data is rejected; Tyrian 2000's version (13) is accepted, so
+    // its two-byte `tyrian.shp` fails later, in `JE_loadMainShapeTables`.
+    for (version, name, end) in [
+        (11u16, "v10", MainEnd::Returned(1)),
+        (13, "t2000", MainEnd::Exited(1)),
+    ] {
         let dir = data_without("tyrian.shp");
         std::fs::write(dir.join("tyrian.shp"), version.to_le_bytes()).expect("write");
         let arg = format!("--data={}", dir.display());
-        assert_eq!(
-            run_main(&["opentyrian", &arg], "ots 1\n"),
-            MainEnd::Returned(1),
-            "{name}"
-        );
+        assert_eq!(run_main(&["opentyrian", &arg], "ots 1\n"), end, "{name}");
     }
 }
 
-/// `--no-sound`, `--record` and `--xmas` (Christmas data missing from the
-/// freeware set), then logos, title and quit.
+/// `--no-sound`, `--record` and `--xmas` (`override_xmas` skips the
+/// Christmas prompt), then logos, title and quit.
 #[test]
 fn main_options_logos_title_quit_match() {
     let data = net_support::data_dir();

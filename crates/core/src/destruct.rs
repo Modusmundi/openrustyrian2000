@@ -955,7 +955,7 @@ fn out_text_centered(g: &mut Game, y: i32, s: &[u8], colorbank: u32, brightness:
 #[doc(alias = "JE_introScreen")]
 pub fn je_intro_screen(g: &mut Game) -> Flow {
     save_vga(g);
-    let special = g.helptext.special_name[7];
+    let special = g.helptext.special_name[usize::from(crate::varz::SA_DESTRUCT) - 1];
     out_text_centered(g, 90, &special, 12, 5);
     let misc = g.helptext.misc_text[64];
     out_text_centered(g, 180, &misc, 15, 2);
