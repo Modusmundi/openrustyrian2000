@@ -80,6 +80,7 @@ pub struct State {
     /// `mouseY`.
     pub mouse_y: i32,
     pub mouse_buttons_down: u8,
+    pub mouse_pressed: [bool; 4],
     pub mouse_inputs: [MouseInput; 4],
     pub mouse_inputs_front: usize,
     pub mouse_inputs_back: usize,
@@ -106,6 +107,7 @@ impl Default for State {
             mouse_x: 0,
             mouse_y: 0,
             mouse_buttons_down: 0,
+            mouse_pressed: [false; 4],
             mouse_inputs: [MouseInput::default(); 4],
             mouse_inputs_front: 0,
             mouse_inputs_back: 0,

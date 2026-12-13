@@ -102,6 +102,7 @@ macro_rules! all_statics {
             planet_dots: [u8; 5] = ot_sv_game_menu_planetDots,
             planet_dot_x: [[i16; 10]; 5] = ot_sv_game_menu_planetDotX,
             planet_dot_y: [[i16; 10]; 5] = ot_sv_game_menu_planetDotY,
+            weapon_sim_time: u8 = ot_sv_game_menu_weaponSimTime,
         );
     };
 }

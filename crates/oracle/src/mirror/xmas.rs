@@ -7,11 +7,17 @@ use rustyrian_core::xmas::State;
 impl Mirror for State {
     fn load_from_c(&mut self) {
         // SAFETY: C runs only on this thread, inside calls we make.
-        self.xmas = unsafe { *global(&raw const b::xmas) };
+        unsafe {
+            self.xmas = *global(&raw const b::xmas);
+            self.override_xmas = *global(&raw const b::override_xmas);
+        }
     }
 
     fn store_to_c(&self) {
         // SAFETY: as above.
-        unsafe { *global_mut(&raw mut b::xmas) = self.xmas };
+        unsafe {
+            *global_mut(&raw mut b::xmas) = self.xmas;
+            *global_mut(&raw mut b::override_xmas) = self.override_xmas;
+        }
     }
 }

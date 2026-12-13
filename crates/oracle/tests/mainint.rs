@@ -300,30 +300,18 @@ fn apply_scores(g: &mut rustyrian_core::Game, scores: &[(i32, String, u8)]) {
 
 #[test]
 fn sort_high_scores_match_c() {
-    run_on_rig(
-        (any_scores(), 0u8..=15, any::<bool>()),
-        500,
-        |rig, (scores, temp, all)| {
-            apply_scores(&mut rig.g, &scores);
-            rig.g.varz.temp = temp;
-            rig.store();
-            // SAFETY: plain C calls; `temp + 2` is a save slot.
-            unsafe {
-                if all {
-                    b::JE_sortHighScores();
-                } else {
-                    b::JE_sort();
-                }
-            }
-            if all {
-                mi::je_sort_high_scores(&mut rig.g);
-            } else {
-                mi::je_sort(&mut rig.g);
-            }
-            same!(rig; config, varz);
-            Ok(())
-        },
-    );
+    run_on_rig((any_scores(), 0u8..=15), 500, |rig, (scores, temp)| {
+        apply_scores(&mut rig.g, &scores);
+        rig.g.varz.temp = temp;
+        rig.store();
+        // T2K-TODO(JE_sort): the C function is gone; only
+        // `JE_sortHighScores` is compared.
+        // SAFETY: plain C call.
+        unsafe { b::JE_sortHighScores() };
+        mi::je_sort_high_scores(&mut rig.g);
+        same!(rig; config, varz);
+        Ok(())
+    });
 }
 
 #[test]
@@ -2276,7 +2264,8 @@ fn apply_scene(g: &mut rustyrian_core::Game, s: &Scene) {
         g.mainint.constant_last_x,
     ) = s.cheats;
 
-    let (play_demo, keys, devices, (has_mouse, three, buttons, rx, ry)) = s.input;
+    // T2K-TODO(JE_playerMovement): `three` no longer has a C global.
+    let (play_demo, keys, devices, (has_mouse, _three, buttons, rx, ry)) = s.input;
     // Without a demo, `playDemoKeys` would read a closed file.
     g.demo.play_demo &= play_demo;
     for (i, &down) in keys.iter().enumerate() {
@@ -2285,7 +2274,6 @@ fn apply_scene(g: &mut rustyrian_core::Game, s: &Scene) {
     }
     g.config.input_device = devices;
     g.mouse.has_mouse = has_mouse;
-    g.mouse.mouse_has_three_buttons = three;
     g.keyboard.mouse_buttons_down = buttons;
     g.keyboard.mouse_window_x_relative = rx;
     g.keyboard.mouse_window_y_relative = ry;

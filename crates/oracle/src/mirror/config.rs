@@ -5,7 +5,23 @@ use super::lvllib::{chars_from_c, chars_to_c};
 use super::video::sv;
 use super::{Mirror, global, global_mut};
 use crate::bindings as b;
-use rustyrian_core::config::{JeSaveFileType, State};
+use rustyrian_core::config::{JeSaveFileType, State, T2kHighScoreType};
+
+fn t2k_from_c(c: &b::T2KHighScoreType) -> T2kHighScoreType {
+    T2kHighScoreType {
+        score: c.score,
+        player_name: chars_from_c(&c.playerName),
+        difficulty: c.difficulty,
+    }
+}
+
+fn t2k_to_c(r: &T2kHighScoreType) -> b::T2KHighScoreType {
+    b::T2KHighScoreType {
+        score: r.score,
+        playerName: chars_to_c(&r.player_name),
+        difficulty: r.difficulty,
+    }
+}
 
 fn save_from_c(c: &b::JE_SaveFileType) -> JeSaveFileType {
     JeSaveFileType {
@@ -91,6 +107,7 @@ macro_rules! all_plain {
             difficulty_level = difficultyLevel,
             old_difficulty_level = oldDifficultyLevel,
             initial_difficulty = initialDifficulty,
+            time_battle_selection = timeBattleSelection,
             power = power,
             last_power = lastPower,
             power_add = powerAdd,
@@ -104,6 +121,7 @@ macro_rules! all_plain {
             next_level = nextLevel,
             save_level = saveLevel,
             key_settings = keySettings,
+            mouse_settings = mouseSettings,
             level_filter = levelFilter,
             level_filter_new = levelFilterNew,
             level_brightness = levelBrightness,
@@ -118,6 +136,7 @@ macro_rules! all_plain {
             two_player_mode = twoPlayerMode,
             two_player_linked = twoPlayerLinked,
             one_player_action = onePlayerAction,
+            timed_battle_mode = timedBattleMode,
             super_tyrian = superTyrian,
             trent_win = trentWin,
             super_arcade_mode = superArcadeMode,
@@ -156,6 +175,7 @@ macro_rules! all_plain {
             input_device1: u8 = ot_sv_config_inputDevice1,
             input_device2: u8 = ot_sv_config_inputDevice2,
             dos_key_settings: [u8; 8] = ot_sv_config_dosKeySettings,
+            configuration_loaded: bool = ot_sv_config_configuration_loaded,
         );
     };
 }
@@ -173,6 +193,12 @@ impl Mirror for State {
                 *d = save_from_c(s);
             }
             self.opentyrian_config = config_from_c(global(&raw const b::opentyrian_config));
+            self.default_high_score_names =
+                global(&raw const b::defaultHighScoreNames).map(|n| chars_from_c(&n));
+            self.default_team_names =
+                global(&raw const b::defaultTeamNames).map(|n| chars_from_c(&n));
+            self.t2k_high_scores =
+                global(&raw const b::t2kHighScores).map(|row| row.map(|e| t2k_from_c(&e)));
         }
     }
 
@@ -190,6 +216,12 @@ impl Mirror for State {
                 &self.opentyrian_config,
                 global_mut(&raw mut b::opentyrian_config),
             );
+            *global_mut(&raw mut b::defaultHighScoreNames) =
+                self.default_high_score_names.map(|n| chars_to_c(&n));
+            *global_mut(&raw mut b::defaultTeamNames) =
+                self.default_team_names.map(|n| chars_to_c(&n));
+            *global_mut(&raw mut b::t2kHighScores) =
+                self.t2k_high_scores.map(|row| row.map(|e| t2k_to_c(&e)));
         }
     }
 }

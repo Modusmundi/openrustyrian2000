@@ -59,6 +59,7 @@ impl Mirror for State {
             self.mouse_x = *global(&raw const b::mouseX);
             self.mouse_y = *global(&raw const b::mouseY);
             self.mouse_buttons_down = *global(&raw const b::mouseButtonsDown);
+            self.mouse_pressed = *global(&raw const b::mouse_pressed);
             let mi = sv::<[b::MouseInput; 4]>(b::ot_sv_keyboard_mouseInputs);
             for (d, s) in self.mouse_inputs.iter_mut().zip(mi.iter()) {
                 *d = min_from_c(s);
@@ -90,6 +91,7 @@ impl Mirror for State {
             *global_mut(&raw mut b::mouseX) = self.mouse_x;
             *global_mut(&raw mut b::mouseY) = self.mouse_y;
             *global_mut(&raw mut b::mouseButtonsDown) = self.mouse_buttons_down;
+            *global_mut(&raw mut b::mouse_pressed) = self.mouse_pressed;
             let mi = sv::<[b::MouseInput; 4]>(b::ot_sv_keyboard_mouseInputs);
             for (d, s) in mi.iter_mut().zip(self.mouse_inputs.iter()) {
                 *d = min_to_c(s);

@@ -137,86 +137,35 @@ pub const KEY_SETTING_NAMES: [&str; 8] = [
     "right sidekick",
 ];
 
-const fn cstr<const N: usize>(s: &str) -> [u8; N] {
-    let b = s.as_bytes();
-    assert!(b.len() < N);
-    let mut out = [0u8; N];
-    let mut i = 0;
-    while i < b.len() {
-        out[i] = b[i];
-        i += 1;
-    }
-    out
+/// `defaultMouseSettings`.
+pub const DEFAULT_MOUSE_SETTINGS: MouseSettings = [1, 4, 5];
+
+/// `mouseSettingNames`.
+pub const MOUSE_SETTING_NAMES: [&str; 3] = ["left mouse", "right mouse", "middle mouse"];
+
+/// `mouseSettingValues`.
+pub const MOUSE_SETTING_VALUES: [&str; 5] = [
+    "fire main weapon",
+    "fire left sidekick",
+    "fire right sidekick",
+    "fire both sidekicks",
+    "change rear mode",
+];
+
+/// `T2K_HIGH_SCORES_SIZE`.
+pub const T2K_HIGH_SCORES_SIZE: usize = 10 * 3 * (4 + 1 + 29 + 1) + 10 * 3 * (4 + 4 + 1 + 29 + 1);
+
+/// `MouseSettings`.
+pub type MouseSettings = [u8; 3];
+
+/// `T2KHighScoreType`: Tyrian 2000's high score entry, appended to
+/// `TYRIAN.SAV`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct T2kHighScoreType {
+    pub score: i32,
+    pub player_name: [u8; 30],
+    pub difficulty: u8,
 }
-
-/// `defaultHighScoreNames` `[1..34] of string [22]`.
-pub const DEFAULT_HIGH_SCORE_NAMES: [[u8; 23]; 34] = [
-    // 1P, TYR (13)
-    cstr("The Prime Chair"),
-    cstr("Transon Lohk"),
-    cstr("Javi Onukala"),
-    cstr("Mantori"),
-    cstr("Nortaneous"),
-    cstr("Dougan"),
-    cstr("Reid"),
-    cstr("General Zinglon"),
-    cstr("Late Gyges Phildren"),
-    cstr("Vykromod"),
-    cstr("Beppo"),
-    cstr("Borogar"),
-    cstr("ShipMaster Carlos"),
-    // OTHER (5)
-    cstr("Jill"),
-    cstr("Darcy"),
-    cstr("Jake Stone"),
-    cstr("Malvineous Havershim"),
-    cstr("Marta Louise Velasquez"),
-    // JAZZ (3)
-    cstr("Jazz Jackrabbit"),
-    cstr("Eva Earlong"),
-    cstr("Devan Shell"),
-    // OMF (11)
-    cstr("Crystal Devroe"),
-    cstr("Steffan Tommas"),
-    cstr("Milano Angston"),
-    cstr("Christian"),
-    cstr("Shirro"),
-    cstr("Jean-Paul"),
-    cstr("Ibrahim Hothe"),
-    cstr("Angel"),
-    cstr("Cossette Akira"),
-    cstr("Raven"),
-    cstr("Hans Kreissack"),
-    // DARE (2)
-    cstr("Tyler"),
-    cstr("Rennis the Rat Guard"),
-];
-
-/// `defaultTeamNames` `[1..22] of string [24]`.
-pub const DEFAULT_TEAM_NAMES: [[u8; 25]; 22] = [
-    cstr("Jackrabbits"),
-    cstr("Team Tyrian"),
-    cstr("The Elam Brothers"),
-    cstr("Dare to Dream Team"),
-    cstr("Pinball Freaks"),
-    cstr("Extreme Pinball Freaks"),
-    cstr("Team Vykromod"),
-    cstr("Epic All-Stars"),
-    cstr("Hans Keissack's WARriors"),
-    cstr("Team Overkill"),
-    cstr("Pied Pipers"),
-    cstr("Gencore Growlers"),
-    cstr("Microsol Masters"),
-    cstr("Beta Warriors"),
-    cstr("Team Loco"),
-    cstr("The Shellians"),
-    cstr("Jungle Jills"),
-    cstr("Murderous Malvineous"),
-    cstr("The Traffic Department"),
-    cstr("Clan Mikal"),
-    cstr("Clan Patrok"),
-    cstr("Carlos' Crawlers"),
-];
 
 /// `initialEditorItemAvail` (FKA `initialItemAvail`).
 #[rustfmt::skip]
@@ -249,6 +198,12 @@ pub struct State {
     pub old_difficulty_level: i8,
     /// Can only get a high score on the initial episode.
     pub initial_difficulty: i8,
+    /// `defaultHighScoreNames` `[1..39] of string [22]`.
+    #[serde(with = "crate::serde_big::d2")]
+    pub default_high_score_names: [[u8; 23]; 39],
+    /// `defaultTeamNames` `[1..10] of string [24]`.
+    pub default_team_names: [[u8; 25]; 10],
+    pub time_battle_selection: u8,
     pub power: u32,
     pub last_power: u32,
     pub power_add: u32,
@@ -265,6 +220,7 @@ pub struct State {
     pub next_level: u8,
     pub save_level: u8,
     pub key_settings: KeySettings,
+    pub mouse_settings: MouseSettings,
     pub level_filter: i8,
     pub level_filter_new: i8,
     pub level_brightness: i8,
@@ -279,6 +235,7 @@ pub struct State {
     pub two_player_mode: bool,
     pub two_player_linked: bool,
     pub one_player_action: bool,
+    pub timed_battle_mode: bool,
     pub super_tyrian: bool,
     pub trent_win: bool,
     pub super_arcade_mode: u8,
@@ -307,6 +264,8 @@ pub struct State {
     /// 1 = 386, 2 = 486, 3 = Pentium Hyper.
     pub processor_type: u8,
     pub save_files: JeSaveFilesType,
+    /// First 10 are timed battle, next 10 are episodes.
+    pub t2k_high_scores: [[T2kHighScoreType; 3]; 20],
     #[serde(with = "crate::serde_big")]
     pub editor_item_avail: JeEditorItemAvailType,
     /// Initial value 800.
@@ -329,6 +288,7 @@ pub struct State {
     pub input_device2: u8,
     /// FKA `keySettings`.
     pub dos_key_settings: [u8; 8],
+    pub configuration_loaded: bool,
 }
 
 impl Default for State {
@@ -343,6 +303,9 @@ impl Default for State {
             difficulty_level: 0,
             old_difficulty_level: 0,
             initial_difficulty: 0,
+            default_high_score_names: [[0; 23]; 39],
+            default_team_names: [[0; 25]; 10],
+            time_battle_selection: 0,
             power: 0,
             last_power: 0,
             power_add: 0,
@@ -358,6 +321,7 @@ impl Default for State {
             next_level: 0,
             save_level: 0,
             key_settings: [0; 8],
+            mouse_settings: [0; 3],
             level_filter: 0,
             level_filter_new: 0,
             level_brightness: 0,
@@ -372,6 +336,7 @@ impl Default for State {
             two_player_mode: false,
             two_player_linked: false,
             one_player_action: false,
+            timed_battle_mode: false,
             super_tyrian: false,
             trent_win: false,
             super_arcade_mode: 0,
@@ -398,6 +363,7 @@ impl Default for State {
             game_speed: 0,
             processor_type: 0,
             save_files: [JeSaveFileType::default(); SAVE_FILES_NUM],
+            t2k_high_scores: [[T2kHighScoreType::default(); 3]; 20],
             editor_item_avail: [0; 100],
             editor_level: 0,
             opentyrian_config: Config::default(),
@@ -410,6 +376,7 @@ impl Default for State {
             input_device1: 0,
             input_device2: 0,
             dos_key_settings: [0; 8],
+            configuration_loaded: false,
         }
     }
 }
@@ -1132,16 +1099,18 @@ pub fn load_saves(g: &mut Game) {
             g.config.save_files[i].name[14] = 0;
 
             g.config.save_files[i].high_score1 = ((mt_rand(g) % 20 + 1) * 1000) as i32;
-            let name: &[u8] = if i % 6 < 3 {
+            // T2K-TODO(loadSaves): the name tables are now loaded globals; the
+            // T2K high score block is not ported yet.
+            let name: Vec<u8> = if i % 6 < 3 {
                 g.config.save_files[i].high_score2 = 0;
-                let k = (mt_rand(g) % DEFAULT_HIGH_SCORE_NAMES.len() as u64) as usize;
-                &DEFAULT_HIGH_SCORE_NAMES[k]
+                let k = (mt_rand(g) % g.config.default_high_score_names.len() as u64) as usize;
+                g.config.default_high_score_names[k].to_vec()
             } else {
                 g.config.save_files[i].high_score2 = ((mt_rand(g) % 20 + 1) * 1000) as i32;
-                let k = (mt_rand(g) % DEFAULT_TEAM_NAMES.len() as u64) as usize;
-                &DEFAULT_TEAM_NAMES[k]
+                let k = (mt_rand(g) % g.config.default_team_names.len() as u64) as usize;
+                g.config.default_team_names[k].to_vec()
             };
-            let n = strlen(name);
+            let n = strlen(&name);
             g.config.save_files[i].high_score_name[..=n].copy_from_slice(&name[..=n]);
             g.config.save_files[i].high_score_diff = 0;
         }

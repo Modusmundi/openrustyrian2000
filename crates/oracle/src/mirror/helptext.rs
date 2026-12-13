@@ -60,6 +60,9 @@ fn mirror(s: &mut State, load: bool) {
     text!(load, &mut st.destruct_mode_name, destructModeName);
     text!(load, &mut *st.ship_info, shipInfo);
     text!(load, &mut st.menu_int, menuInt);
+    text!(load, &mut st.licensing_info, licensingInfo);
+    text!(load, &mut st.ordering_info, orderingInfo);
+    text!(load, &mut st.super_tyrian_text, superTyrianText);
 }
 
 impl Mirror for State {

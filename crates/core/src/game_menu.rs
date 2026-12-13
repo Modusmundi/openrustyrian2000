@@ -85,7 +85,7 @@ impl Default for CubeStruct {
 pub const MENU_CHOICES_DEFAULT: JeMenuChoiceType = [
     7,
     9,
-    8,
+    9,
     0,
     0,
     11,
@@ -97,9 +97,10 @@ pub const MENU_CHOICES_DEFAULT: JeMenuChoiceType = [
     6,
     7,
     5,
+    6,
 ];
 /// `menuEsc`.
-pub const MENU_ESC: [u8; MENU_MAX] = [0, 1, 1, 1, 2, 3, 3, 1, 8, 0, 0, 11, 3, 0];
+pub const MENU_ESC: [u8; MENU_MAX] = [0, 1, 1, 1, 2, 3, 3, 1, 8, 0, 0, 11, 3, 0, 2];
 /// `itemAvailMap`.
 pub const ITEM_AVAIL_MAP: [u8; 7] = [1, 2, 3, 9, 4, 6, 7];
 /// `planetX`.
@@ -158,6 +159,7 @@ pub struct State {
     pub planet_dots: [u8; 5],
     pub planet_dot_x: [[i16; 10]; 5],
     pub planet_dot_y: [[i16; 10]; 5],
+    pub weapon_sim_time: u8,
     pub old_items: [PlayerItems; 2],
     #[serde(with = "crate::serde_big::boxed")]
     pub cube: Box<[CubeStruct; 4]>,
@@ -204,6 +206,7 @@ impl Default for State {
             planet_dots: [0; 5],
             planet_dot_x: [[0; 10]; 5],
             planet_dot_y: [[0; 10]; 5],
+            weapon_sim_time: 0,
             old_items: [PlayerItems::default(); 2],
             cube: vec![CubeStruct::default(); 4]
                 .into_boxed_slice()
@@ -3292,7 +3295,7 @@ fn item_screen_mouse(g: &mut Game, s: &mut ItemScreen, input: MouseInput) -> Flo
 
     if input.y > 20 && input.x > 170 && input.x < 308 && menu(g) != i16::from(MENU_DATA_CUBE_SUB) {
         const MOUSE_SELECTION_Y: [i32; MENU_MAX] =
-            [16, 16, 16, 16, 26, 12, 11, 28, 0, 16, 16, 16, 8, 16];
+            [16, 16, 16, 16, 26, 12, 11, 28, 0, 16, 16, 16, 8, 16, 24];
 
         let m = menu(g);
         let mut selection = (input.y - 38) / MOUSE_SELECTION_Y[m as usize] + 2;

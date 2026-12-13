@@ -82,13 +82,17 @@ fn any_names() -> impl Strategy<Value = State> {
     (
         prop::array::uniform6(any_name::<31>()),
         prop::array::uniform7(any_name::<21>()),
-        prop::array::uniform5(any_name::<26>()),
+        prop::array::uniform6(any_name::<26>()),
+        prop::array::uniform4(any_name::<23>()),
     )
-        .prop_map(|(episode_name, difficulty_name, gameplay_name)| State {
-            episode_name,
-            difficulty_name,
-            gameplay_name,
-        })
+        .prop_map(
+            |(episode_name, difficulty_name, gameplay_name, timed_battle_name)| State {
+                episode_name,
+                difficulty_name,
+                gameplay_name,
+                timed_battle_name,
+            },
+        )
 }
 
 fn acts(targets: Vec<(i32, i32)>, keys: Vec<Act>) -> impl Strategy<Value = Vec<(Act, u32)>> {

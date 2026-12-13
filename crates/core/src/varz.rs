@@ -25,13 +25,14 @@ use crate::video::ScreenId;
 use crate::{config, joystick, loudness, mtrand, nortvars, shots, sprite, vga256d, video};
 use serde::{Deserialize, Serialize};
 
-pub const SA: usize = 7;
+pub const SA: usize = 9;
 pub const SA_NONE: u8 = 0;
 pub const SA_NORTSHIPZ: u8 = 7;
+pub const SA_LASTSHIP: u8 = 9;
 /// Only used for code entry.
-pub const SA_DESTRUCT: u8 = 8;
+pub const SA_DESTRUCT: u8 = 10;
 /// Only used for code entry.
-pub const SA_ENGAGE: u8 = 9;
+pub const SA_ENGAGE: u8 = 11;
 /// Only used in `pItems[P_SUPERARCADE]`.
 pub const SA_SUPERTYRIAN: u8 = 254;
 pub const SA_ARCADE: u8 = 255;
@@ -310,13 +311,13 @@ pub struct SuperpixelType {
 }
 
 /// `SANextShip`.
-pub const SA_NEXT_SHIP: [u8; SA + 2] = [3, 9, 6, 2, 5, 1, 4, 3, 7];
+pub const SA_NEXT_SHIP: [u8; SA + 2] = [3, 8, 6, 2, 5, 1, 4, 10, 9, 7, 3];
 /// `SASpecialWeapon`.
-pub const SA_SPECIAL_WEAPON: [u16; SA] = [7, 8, 9, 10, 11, 12, 13];
+pub const SA_SPECIAL_WEAPON: [u16; SA] = [7, 8, 9, 10, 11, 12, 13, 48, 47];
 /// `SASpecialWeaponB`.
-pub const SA_SPECIAL_WEAPON_B: [u16; SA] = [37, 6, 15, 40, 16, 14, 41];
+pub const SA_SPECIAL_WEAPON_B: [u16; SA] = [37, 6, 15, 40, 16, 14, 41, 48, 47];
 /// `SAShip`.
-pub const SA_SHIP: [u8; SA] = [3, 1, 5, 10, 2, 11, 12];
+pub const SA_SHIP: [u8; SA] = [3, 1, 5, 10, 2, 11, 12, 15, 17];
 /// `SAWeapon`.
 pub const SA_WEAPON: [[u16; 5]; SA] = [
     [9, 31, 32, 33, 34],
@@ -326,11 +327,14 @@ pub const SA_WEAPON: [[u16; 5]; SA] = [
     [23, 35, 25, 14, 6],
     [2, 5, 21, 4, 7],
     [40, 38, 37, 41, 36],
+    [47, 45, 19, 33, 19],
+    [44, 26, 46, 26, 1],
 ];
 /// `specialArcadeWeapon`.
 pub const SPECIAL_ARCADE_WEAPON: [u8; PORT_NUM] = [
     17, 17, 18, 0, 0, 0, 10, 0, 0, 0, 0, 0, 44, 0, 10, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, //
-    0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, //
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 /// `optionSelect`.
 pub const OPTION_SELECT: [[[u8; 2]; 3]; 16] = [
@@ -428,7 +432,7 @@ pub const SHIP_COMBOS_B: [u8; 21] = [
 /// `superTyrianSpecials`.
 pub const SUPER_TYRIAN_SPECIALS: [u8; 4] = [1, 2, 4, 5];
 /// `shipCombos` (the last row is a dummy entry).
-pub const SHIP_COMBOS: [[u8; 3]; 14] = [
+pub const SHIP_COMBOS: [[u8; 3]; 19] = [
     [5, 4, 7],
     [1, 2, 0],
     [14, 4, 0],
@@ -442,6 +446,11 @@ pub const SHIP_COMBOS: [[u8; 3]; 14] = [
     [7, 16, 17],
     [2, 11, 12],
     [3, 8, 10],
+    [0, 0, 0],
+    [1, 0, 0],
+    [4, 0, 0],
+    [5, 9, 2],
+    [0, 0, 0],
     [0, 0, 0],
 ];
 /// `shadowYDist`.

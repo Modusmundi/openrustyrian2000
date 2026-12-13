@@ -525,9 +525,13 @@ fn new_super_tyrian_game_matches() {
             rig.g.keyboard.keysactive[71] = scroll_lock;
             rig.g.helptext.p_name[0][..15].copy_from_slice(b"A long pilot nm");
             rig.store();
-            // SAFETY: plain C call inside the guard.
             let r = rig.run(
-                || unsafe { b::newSuperTyrianGame() },
+                // T2K-TODO(newSuperTyrianGame): C now returns `bool`; the
+                // Rust port still returns `()`.
+                || {
+                    // SAFETY: plain C call inside the guard.
+                    unsafe { b::newSuperTyrianGame() };
+                },
                 t2::new_super_tyrian_game,
             );
             assert_eq!(r, Ok(()));

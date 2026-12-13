@@ -70,7 +70,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State {
-            opentyrian_str: b"OpenTyrian".to_vec(),
+            opentyrian_str: b"OpenTyrian2000".to_vec(),
             opentyrian_version: OPENTYRIAN_VERSION.as_bytes().to_vec(),
             atexit: Vec::new(),
         }

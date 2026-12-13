@@ -79,6 +79,7 @@ impl Mirror for State {
             self.sprite_sheet10 = sprite2s_from_c(global(&raw const b::spriteSheet10));
             self.sprite_sheet11 = sprite2s_from_c(global(&raw const b::spriteSheet11));
             self.sprite_sheet12 = sprite2s_from_c(global(&raw const b::spriteSheet12));
+            self.sprite_sheet_t2000 = sprite2s_from_c(global(&raw const b::spriteSheetT2000));
         }
     }
 
@@ -111,6 +112,10 @@ impl Mirror for State {
             sprite2s_to_c(&self.sprite_sheet10, global_mut(&raw mut b::spriteSheet10));
             sprite2s_to_c(&self.sprite_sheet11, global_mut(&raw mut b::spriteSheet11));
             sprite2s_to_c(&self.sprite_sheet12, global_mut(&raw mut b::spriteSheet12));
+            sprite2s_to_c(
+                &self.sprite_sheet_t2000,
+                global_mut(&raw mut b::spriteSheetT2000),
+            );
         }
     }
 }

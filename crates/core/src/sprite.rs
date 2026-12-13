@@ -34,7 +34,7 @@ pub const WEAPON_SHAPES: usize = 6;
 pub const EXTRA_SHAPES: usize = 7;
 
 pub const SPRITE_TABLES_MAX: usize = 8;
-pub const SPRITES_PER_TABLE_MAX: usize = 151;
+pub const SPRITES_PER_TABLE_MAX: usize = 152;
 
 /// `Sprite`. `data` is the heap block upstream mallocs with `size` bytes
 /// (`None` is NULL).
@@ -96,6 +96,8 @@ pub struct State {
     pub sprite_sheet11: Sprite2Array,
     /// FKA shapesW2.
     pub sprite_sheet12: Sprite2Array,
+    /// FKA shapesT2k.
+    pub sprite_sheet_t2000: Sprite2Array,
 }
 
 impl Default for State {
@@ -115,6 +117,7 @@ impl Default for State {
             sprite_sheet10: Sprite2Array::default(),
             sprite_sheet11: Sprite2Array::default(),
             sprite_sheet12: Sprite2Array::default(),
+            sprite_sheet_t2000: Sprite2Array::default(),
         }
     }
 }

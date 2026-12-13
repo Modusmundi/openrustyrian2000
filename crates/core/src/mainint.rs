@@ -3625,7 +3625,7 @@ pub fn je_player_movement(
 
     if player_num == 2 || !g.config.two_player_mode {
         let id = g.player.player[p].items.weapon[REAR_WEAPON].id;
-        g.varz.temp_w = u16::from(at(&g.episodes.weapon_port, usize::from(id)).opnum);
+        g.varz.temp_w = u16::from(at(&g.episodes.weapon_port[..], usize::from(id)).opnum);
 
         if g.player.player[p].weapon_mode > u32::from(g.varz.temp_w) {
             g.player.player[p].weapon_mode = 1;
@@ -3842,11 +3842,9 @@ pub fn je_player_movement(
                 // mouse input
                 if (input_device == 0 || input_device == 2) && g.mouse.has_mouse {
                     let down = g.keyboard.mouse_buttons_down;
-                    let third = if g.mouse.mouse_has_three_buttons {
-                        SDL_BUTTON_MMASK
-                    } else {
-                        SDL_BUTTON_RMASK
-                    };
+                    // T2K-TODO(JE_playerMovement): C now reads `mouse_pressed[0..4]`;
+                    // `mouse_has_three_buttons` (always true) is gone.
+                    let third = SDL_BUTTON_MMASK;
                     let button = &mut g.mainint.button;
                     button[0] |= (down & SDL_BUTTON_LMASK) != 0;
                     button[1] |= (down & SDL_BUTTON_RMASK) != 0;
@@ -4521,7 +4519,7 @@ fn player_shots(g: &mut Game, p: usize, player_num: u8, ship_gr: u16) {
                         0
                     };
 
-                    let port = at(&g.episodes.weapon_port, item as usize);
+                    let port = at(&g.episodes.weapon_port[..], item as usize);
                     let wp = at(&at(&port.op, item_mode as usize), item_power as usize);
                     g.varz.b = player_shot_create(
                         g,
@@ -5101,7 +5099,7 @@ pub fn je_player_collide(g: &mut Game, p: usize, player_num: u8) -> Flow {
                 let pl = &mut g.player.player[p];
                 pl.cash = pl.cash.wrapping_add(250);
                 let id = (evalue - 31000) as u8;
-                let name = at(&g.episodes.weapon_port, usize::from(id)).name;
+                let name = at(&g.episodes.weapon_port[..], usize::from(id)).name;
                 if player_num == 2 {
                     let text = if g.network.is_network_game {
                         net_pickup_text(g, 2, &name)
@@ -5129,7 +5127,7 @@ pub fn je_player_collide(g: &mut Game, p: usize, player_num: u8) -> Flow {
                 }
             } else if evalue > 30000 {
                 let id = (evalue - 30000) as u8;
-                let name = at(&g.episodes.weapon_port, usize::from(id)).name;
+                let name = at(&g.episodes.weapon_port[..], usize::from(id)).name;
                 if player_num == 1 && g.config.two_player_mode {
                     let text = if g.network.is_network_game {
                         net_pickup_text(g, 1, &name)

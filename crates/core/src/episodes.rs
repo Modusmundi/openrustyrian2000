@@ -22,7 +22,7 @@ use std::slice::from_mut as one;
 
 pub const FIRST_LEVEL: u8 = 1;
 pub const EPISODE_MAX: usize = 5;
-pub const EPISODE_AVAILABLE: usize = 4;
+pub const EPISODE_AVAILABLE: usize = 5;
 
 /// `JE_WeaponType`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -192,14 +192,15 @@ fn boxed<T: Clone, const N: usize>(v: T) -> Box<[T; N]> {
 /// Mutable globals of this module (rule R3).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct State {
-    #[serde(with = "crate::serde_big")]
-    pub weapon_port: JeWeaponPortType,
+    #[serde(with = "crate::serde_big::boxed")]
+    pub weapon_port: Box<JeWeaponPortType>,
     /// `[0..weapnum]`.
     #[serde(with = "crate::serde_big::boxed")]
     pub weapons: Box<[JeWeaponType; WEAP_NUM + 1]>,
     pub power_sys: JePowerType,
     pub ships: JeShipType,
     /// `[0..optionnum]`.
+    #[serde(with = "crate::serde_big")]
     pub options: [JeOptionType; OPTION_NUM + 1],
     pub shields: JeShieldType,
     #[serde(with = "crate::serde_big")]
@@ -223,7 +224,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State {
-            weapon_port: [JeWeaponPort::default(); PORT_NUM + 1],
+            weapon_port: boxed(JeWeaponPort::default()),
             weapons: boxed(JeWeaponType::default()),
             power_sys: [JePower::default(); POWER_NUM + 1],
             ships: [JeShip::default(); SHIP_NUM + 1],

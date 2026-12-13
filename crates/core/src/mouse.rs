@@ -28,7 +28,6 @@ pub const MOUSE_GRAB_SHAPE_LEN: usize = 24 * 28;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub has_mouse: bool,
-    pub mouse_has_three_buttons: bool,
     pub mouse_inactive: bool,
     pub mouse_cursor: u8,
     pub mouse_grab_x: u16,
@@ -41,7 +40,6 @@ impl Default for State {
     fn default() -> Self {
         State {
             has_mouse: true,
-            mouse_has_three_buttons: true,
             mouse_inactive: true,
             mouse_cursor: 0,
             mouse_grab_x: 0,

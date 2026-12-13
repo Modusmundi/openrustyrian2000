@@ -36,8 +36,12 @@ pub struct State {
     #[serde(with = "crate::serde_big::d2")]
     pub episode_name: [[u8; 31]; 6],
     pub difficulty_name: [[u8; 21]; 7],
-    pub gameplay_name: [[u8; 26]; 5],
+    pub gameplay_name: [[u8; 26]; GAMEPLAY_NAME_COUNT],
+    pub timed_battle_name: [[u8; 23]; 4],
 }
+
+/// `GAMEPLAY_NAME_COUNT`.
+pub const GAMEPLAY_NAME_COUNT: usize = 6;
 
 const SDL_BUTTON_LEFT: u8 = 1;
 const SDL_BUTTON_RIGHT: u8 = 3;
