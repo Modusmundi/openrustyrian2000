@@ -135,7 +135,10 @@ pub fn je_param_check(g: &mut Game, argv: &mut [Vec<u8>]) -> Flow {
             // Disables joystick detection
             v if v == i32::from(b'j') => g.joystick.ignore_joystick = true,
 
-            v if v == i32::from(b'x') => g.xmas.xmas = false,
+            v if v == i32::from(b'x') => {
+                g.xmas.override_xmas = true;
+                g.xmas.xmas = false;
+            }
 
             // set custom Tyrian data directory
             v if v == i32::from(b't') => g.file.custom_data_dir_path = option.arg.clone(),
@@ -197,7 +200,10 @@ pub fn je_param_check(g: &mut Game, argv: &mut [Vec<u8>]) -> Flow {
                 }
             }
 
-            v if v == i32::from(b'X') => g.xmas.xmas = true,
+            v if v == i32::from(b'X') => {
+                g.xmas.override_xmas = true;
+                g.xmas.xmas = true;
+            }
 
             // Constant play for testing purposes (C key activates
             // invincibility). This might be useful for publishers to see
@@ -229,8 +235,14 @@ pub fn je_param_check(g: &mut Game, argv: &mut [Vec<u8>]) -> Flow {
                     3 => g.params.constant_play = true,
                     4 => g.params.constant_die = true,
                     5 => g.loudness.audio_disabled = true,
-                    6 => g.xmas.xmas = false,
-                    _ => g.xmas.xmas = true,
+                    6 => {
+                        g.xmas.override_xmas = true;
+                        g.xmas.xmas = false;
+                    }
+                    _ => {
+                        g.xmas.override_xmas = true;
+                        g.xmas.xmas = true;
+                    }
                 }
             }
         }
