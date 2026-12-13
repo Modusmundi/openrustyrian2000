@@ -770,6 +770,12 @@ pub fn je_tyrian_halt(g: &mut Game, code: u8) -> Flow {
         g.platform
             .log("You now have permission to borrow my ship on your next mission.");
         g.platform.log("");
+        g.platform
+            .log("Also, you might want to try out the YESXMAS parameter in Dos.");
+        g.platform.log("  Type: File0001 YESXMAS");
+        g.platform.log("");
+        g.platform.log(" Press a Key to Quit");
+        g.platform.log("");
     }
 
     Err(Halt {
@@ -1401,7 +1407,7 @@ pub fn je_do_special_shot(g: &mut Game, player_num: u8, p: usize) {
 }
 
 /// `explosion_data[type]`: sprite and time to live of each explosion type.
-const EXPLOSION_DATA: [(u16, u8); 53] = [
+const EXPLOSION_DATA: [(u16, u8); 54] = [
     (144, 7),
     (120, 12),
     (190, 12),
@@ -1455,6 +1461,7 @@ const EXPLOSION_DATA: [(u16, u8); 53] = [
     (246, 14),
     (227, 14),
     (265, 14),
+    (96, 3),
 ];
 
 /// `JE_setupExplosion(x, y, deltaY, type, fixedPosition, followPlayer)`:
@@ -1479,7 +1486,7 @@ pub fn je_setup_explosion(
                 if t == 6 {
                     ey = ey.wrapping_add(12);
                     ex = ex.wrapping_add(2);
-                } else if t == 98 {
+                } else if t == 98 || t == 198 {
                     t = 6;
                 }
                 let Some(&(sprite, ttl)) =
@@ -1578,7 +1585,9 @@ pub fn je_player_damage(g: &mut Game, temp: u8, p: usize) -> u8 {
                 pl.armor = 0;
 
                 if pl.is_alive && !g.config.you_are_cheating {
-                    g.varz.level_timer = false;
+                    if !g.config.timed_battle_mode {
+                        g.varz.level_timer = false;
+                    }
                     pl.is_alive = false;
                     pl.exploding_ticks = 60;
                     g.varz.level_end = 40;
