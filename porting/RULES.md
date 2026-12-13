@@ -118,17 +118,18 @@ Each module starts with the C file's SPDX license and copyright lines.
 |all others|`GPL-2.0-or-later`, "Copyright (C) The OpenTyrian Development Team" plus "Copyright (C) rustyrian contributors"|
 
 ## R14. Paths and formats
-File formats and names are identical to upstream (`opentyrian.cfg`,
+File formats and names are identical to the reference (`opentyrian.cfg`,
 `tyrian.cfg`, `tyrian.sav`, `demorec.N`, `newsh$.shp`), as is the data-directory
-search (`file.c:66-119`). The user directory differs: `$XDG_CONFIG_HOME/openrustyrian2000`,
+search (`file.c:66-119`). The user directory differs: the reference uses
+`opentyrian2000`/`OpenTyrian2000`; the port uses `$XDG_CONFIG_HOME/openrustyrian2000`,
 then `$HOME/.config/openrustyrian2000` on Unix, `%APPDATA%\openrustyrian2000` on Windows.
 Portable mode keeps upstream's rule (an `opentyrian.cfg` beside the executable
 selects that directory). This is divergence `D-PRODUCT-1`.
 
 The `determineUserDirPath` differential test asserts that the Rust path equals
-the C path with its final component `opentyrian`/`OpenTyrian` replaced by
+the C path with its final component `opentyrian2000`/`OpenTyrian2000` replaced by
 `openrustyrian2000`. The shipped binary's `--userdir DIR` uses `DIR` directly; the
-runners set `XDG_CONFIG_HOME` instead, so C uses `DIR/opentyrian` and Rust
+runners set `XDG_CONFIG_HOME` instead, so C uses `DIR/opentyrian2000` and Rust
 `DIR/openrustyrian2000`, and `xtask parity` seeds both identically.
 
 # Per-function recipe
