@@ -1,5 +1,6 @@
 ots 1
-# journey-datacube: new game; read two datacubes from the Game Menu's Data screen.
+# journey-datacube: new game; read three of episode 1's four datacubes from the Game Menu's
+# Data screen (cubes 1, 2 and 4).
 # Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
 # title: Start New Game
 @8500 key-down RETURN
@@ -32,8 +33,21 @@ ots 1
 @21460 key-up DOWN
 @21700 key-down RETURN
 @21760 key-up RETURN
-# back to the cube list, then the Game Menu
+# back to the cube list; read cube 4 (Incoming message from Mom), scroll down
 @24000 key-down ESCAPE
 @24060 key-up ESCAPE
-@25100 key-down ESCAPE
-@25160 key-up ESCAPE
+@25100 key-down DOWN
+@25160 key-up DOWN
+@25400 key-down DOWN
+@25460 key-up DOWN
+@25700 key-down RETURN
+@25760 key-up RETURN
+@27500 key-down DOWN
+@27560 key-up DOWN
+@27800 key-down DOWN
+@27860 key-up DOWN
+# back to the cube list, then the Game Menu
+@29600 key-down ESCAPE
+@29660 key-up ESCAPE
+@30700 key-down ESCAPE
+@30760 key-up ESCAPE

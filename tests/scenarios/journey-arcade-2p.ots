@@ -5,19 +5,21 @@ ots 1
 # title: Start New Game
 @8500 key-down RETURN
 @8560 key-up RETURN
-# Players: 2 Player Arcade
+# Players: 2 Player Arcade (below 1 Player Timed Battle)
 @10300 key-down DOWN
 @10360 key-up DOWN
 @10600 key-down DOWN
 @10660 key-up DOWN
-@10900 key-down RETURN
-@10960 key-up RETURN
+@10900 key-down DOWN
+@10960 key-up DOWN
+@11200 key-down RETURN
+@11260 key-up RETURN
 # Episode 1: Escape
-@12700 key-down RETURN
-@12760 key-up RETURN
+@13000 key-down RETURN
+@13060 key-up RETURN
 # Difficulty: Normal
-@14500 key-down RETURN
-@14560 key-up RETURN
+@14800 key-down RETURN
+@14860 key-up RETURN
 # arcade Game Menu: Play Next Level
 @19500 key-down RETURN
 @19560 key-up RETURN

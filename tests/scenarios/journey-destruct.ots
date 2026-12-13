@@ -28,9 +28,9 @@ ots 1
 # F11: the right player becomes a CPU too (the left one is a CPU by default)
 @16500 key-down F11
 @16560 key-up F11
-# CPU vs CPU: the first round ends near 110 s (a new map is drawn at ~111.8 s)
-# Escape: back to mode select; Escape: leave Destruct (title at ~116.4 s)
-@113000 key-down ESCAPE
-@113060 key-up ESCAPE
-@115700 key-down ESCAPE
-@115760 key-up ESCAPE
+# CPU vs CPU: the first round ends near 153 s (a new map is drawn at ~154.0 s)
+# Escape: back to mode select; Escape: leave Destruct (title at ~158.6 s)
+@155200 key-down ESCAPE
+@155260 key-up ESCAPE
+@157900 key-down ESCAPE
+@157960 key-up ESCAPE

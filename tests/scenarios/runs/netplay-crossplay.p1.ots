@@ -1,7 +1,7 @@
 ots 1
 # netplay-crossplay, player 1 (the C engine in `cargo xtask crossplay`). Real clock: the
 # times are milliseconds since this peer started; both peers start together.
-# "Waiting for other player", then episode select: Episode 1
+# "Waiting for other player", then episode select (five episodes in T2K): Episode 1
 @3000 key-down RETURN
 @3060 key-up RETURN
 # difficulty select: Normal

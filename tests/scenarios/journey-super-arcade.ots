@@ -1,0 +1,103 @@
+ots 1
+# journey-super-arcade: the T2K super arcade ships 8 and 9, reached through the title codes the
+# game reads from tyrian.hdt (specialName): LIZARD starts the Dragon (episode 1), Quit Game;
+# PRETZEL starts the Pretzel Pete Truck (episode 5). Letters are typed 200 ms apart.
+# Authored against ot-ref-run (virtual clock); the title menu is ready at ~8.1 s.
+# title: type LIZARD (super arcade ship 8, the Dragon)
+@8500 key-down L
+@8560 key-up L
+@8700 key-down I
+@8760 key-up I
+@8900 key-down Z
+@8960 key-up Z
+@9100 key-down A
+@9160 key-up A
+@9300 key-down R
+@9360 key-up R
+@9500 key-down D
+@9560 key-up D
+# Episode 1: Escape
+@11000 key-down RETURN
+@11060 key-up RETURN
+# Difficulty: Normal
+@12800 key-down RETURN
+@12860 key-up RETURN
+# "Super Arcade Mode / Dragon": any key
+@14800 key-down RETURN
+@14860 key-up RETURN
+# arcade Game Menu: Start Level
+@17000 key-down RETURN
+@17060 key-up RETURN
+# episode 1 level 1 (from ~18.5 s): fire
+@19500 key-down SPACE
+@22000 key-down LEFT
+@23000 key-up LEFT
+@25000 key-down RIGHT
+@27000 key-up RIGHT
+@34000 key-up SPACE
+# Escape: in-game menu; Quit Level (Down x5) returns to the arcade Game Menu
+@35000 key-down ESCAPE
+@35060 key-up ESCAPE
+@36000 key-down DOWN
+@36060 key-up DOWN
+@36300 key-down DOWN
+@36360 key-up DOWN
+@36600 key-down DOWN
+@36660 key-up DOWN
+@36900 key-down DOWN
+@36960 key-up DOWN
+@37200 key-down DOWN
+@37260 key-up DOWN
+@37500 key-down RETURN
+@37560 key-up RETURN
+# arcade Game Menu: Quit Game, confirm (the title is back at ~41.5 s)
+@39000 key-down DOWN
+@39060 key-up DOWN
+@39300 key-down DOWN
+@39360 key-up DOWN
+@39600 key-down RETURN
+@39660 key-up RETURN
+@40500 key-down RETURN
+@40560 key-up RETURN
+# title: type PRETZEL (super arcade ship 9, the Pretzel Pete Truck)
+@44000 key-down P
+@44060 key-up P
+@44200 key-down R
+@44260 key-up R
+@44400 key-down E
+@44460 key-up E
+@44600 key-down T
+@44660 key-up T
+@44800 key-down Z
+@44860 key-up Z
+@45000 key-down E
+@45060 key-up E
+@45200 key-down L
+@45260 key-up L
+# Episode 5: Hazudra Fodder (Down x4)
+@46500 key-down DOWN
+@46560 key-up DOWN
+@46800 key-down DOWN
+@46860 key-up DOWN
+@47100 key-down DOWN
+@47160 key-up DOWN
+@47400 key-down DOWN
+@47460 key-up DOWN
+@47700 key-down RETURN
+@47760 key-up RETURN
+# Difficulty: Normal
+@49000 key-down RETURN
+@49060 key-up RETURN
+# "Super Arcade Mode / Pretzel Pete Truck": any key
+@51000 key-down RETURN
+@51060 key-up RETURN
+# arcade Game Menu: Start Level
+@53200 key-down RETURN
+@53260 key-up RETURN
+# episode 5 level 1: fire
+@56000 key-down SPACE
+@58000 key-down RIGHT
+@59000 key-up RIGHT
+@61000 key-down LEFT
+@62500 key-up LEFT
+@74000 key-up SPACE
