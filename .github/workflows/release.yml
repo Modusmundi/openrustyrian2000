@@ -290,10 +290,15 @@ jobs:
         with:
           subject-path: dist/openrustyrian2000-*
       - name: Release notes (git-cliff)
-        run: git cliff --config cliff.toml --latest --strip header --output notes.md
+        # From the previous tag, or for the first release from rustyrian 1.0.0,
+        # where this repository's history starts (xtask's HISTORY_BASE).
+        run: |
+          prev=$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null \
+            || echo b415f075cc1f3cac3ad6fa8728d6cc84d5ac5ad4)
+          git cliff --config cliff.toml "$prev..$GITHUB_REF_NAME" --strip header --output notes.md
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "openrustyrian2000 $VERSION" --notes-file notes.md dist/*
+            --title "OpenRustyrian2000 $VERSION" --notes-file notes.md dist/*

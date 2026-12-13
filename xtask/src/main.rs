@@ -121,7 +121,7 @@ enum Cmd {
         out: Option<std::path::PathBuf>,
     },
     /// Regenerate `CHANGELOG.md` from the Conventional Commits with git-cliff
-    /// (`cliff.toml`).
+    /// (`cliff.toml`), from the first OpenRustyrian2000 commit on.
     Changelog,
 }
 
@@ -214,7 +214,8 @@ fn main() -> Result<()> {
         Cmd::Changelog => tools::run_status(
             std::process::Command::new("git-cliff")
                 .current_dir(&root)
-                .args(["--config", "cliff.toml", "--output", "CHANGELOG.md"]),
+                .args(["--config", "cliff.toml", "--output", "CHANGELOG.md"])
+                .arg(format!("{}..HEAD", tools::HISTORY_BASE)),
         ),
     }
 }

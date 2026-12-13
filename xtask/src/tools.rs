@@ -10,6 +10,11 @@ use std::process::Command;
 /// against anything else.
 pub const UPSTREAM_COMMIT: &str = "615827d38b50cb9a1632d5b62786a785981989ee";
 
+/// rustyrian 1.0.0, the commit this repository's history starts from; the
+/// changelog and release notes cover what comes after it (rustyrian's own
+/// CHANGELOG covers the rest). `release.yml` uses the same commit.
+pub const HISTORY_BASE: &str = "b415f075cc1f3cac3ad6fa8728d6cc84d5ac5ad4";
+
 pub fn repo_root() -> Result<PathBuf> {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let root = manifest

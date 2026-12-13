@@ -3,13 +3,15 @@
 A faithful, function-by-function Rust port of
 [OpenTyrian2000](https://github.com/KScl/opentyrian2000), built on the
 [rustyrian](https://github.com/Modusmundi/rustyrian) port of OpenTyrian and
-verified against the original C the same way, at every step. The port is in
-progress.
+verified against the original C the same way, at every step. The current
+release is a release candidate, 1.0.0-rc.1.
 
-Until the port is signed off, behaviour is meant to be identical to upstream
-OpenTyrian (pinned at `26e40a2`), frame for frame, sample for sample, and file
-for file; the only differences are recorded in
-[`porting/divergences.md`](porting/divergences.md). Progress is tracked in
+Behaviour is meant to be identical to the C reference, frame for frame, sample
+for sample, and file for file. The reference is OpenTyrian2000's Tyrian 2000
+changes merged onto upstream OpenTyrian `26e40a2`, and was itself checked
+against OpenTyrian2000 ([`porting/reference-validation/`](porting/reference-validation/)).
+The only differences are recorded in
+[`porting/divergences.md`](porting/divergences.md); per-function status is in
 [`porting/STATUS.md`](porting/STATUS.md).
 
 ## Installing
