@@ -2859,11 +2859,15 @@ const COMMAND_KEYS: [usize; 22] = [
 ];
 
 /// Custom ships whose items lie inside the tables (`JE_SGr` indexes
-/// `GR[graphic-1]`, `varz.c:381`).
+/// `GR[graphic-1]`, `varz.c:381`), with extra-shapes graphics (8..=15):
+/// `JE_getShipInfo` picks player 1's sheet from `ships[ship]` before
+/// `JE_SGr`, which for a custom ship reads past `ships`, so only an
+/// extra-shapes graphic makes the C sheet deterministic (D-UB-VARZ-2;
+/// `varz::out_of_table_item_reads_are_zero` checks the 1..=7 graphics).
 fn any_extra_ships() -> impl Strategy<Value = Vec<u8>> {
     prop::collection::vec(
         (
-            1u8..=15,
+            8u8..=15,
             (0u8..=PORT_NUM as u8, 0u8..=PORT_NUM as u8),
             0u8..=SPECIAL_NUM as u8,
             prop::array::uniform2(0u8..=OPTION_NUM as u8),
@@ -3411,11 +3415,12 @@ fn main_keyboard_input_combinations_match_c() {
         (&[59, 63, 65], |g| g.network.is_network_game = true),
         (&[42, 69, 71, 31, 34, 38, 39], |_| {}),
         (&[42, 45], |g| g.config.level_filter = 15),
+        // Graphic 8 (extra shapes): see `any_extra_ships` (D-UB-VARZ-2).
         (&[43, 30], |g| {
             g.editship.extra_avail = true;
             for k in 0..10 {
                 g.editship.extra_ships[k * 15..k * 15 + 9]
-                    .copy_from_slice(&[1, 1, 1, 0, 0, 0, 1, 28, 1]);
+                    .copy_from_slice(&[8, 1, 1, 0, 0, 0, 1, 28, 1]);
             }
             g.varz.edit_ship1 = true;
             g.player.player[0].armor = 3;
