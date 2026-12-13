@@ -1584,7 +1584,12 @@ fn title_screen_matches() {
             ]);
         } else if i + 1 == usize::from(rustyrian_core::varz::SA_ENGAGE) {
             // SuperTyrian: past its screen, then the episode menu.
-            acts.extend([(Key("SPACE"), 1_500), (Key("RETURN"), 1_500)]);
+            // (JE_whoa takes the first key.)
+            acts.extend([
+                (Key("SPACE"), 1_500),
+                (Key("RETURN"), 1_500),
+                (Key("RETURN"), 1_500),
+            ]);
         }
         let started = run_title(&acts, false);
         assert_eq!(started, i != 1, "name {i} {name}");
@@ -2232,7 +2237,7 @@ fn je_load_map_refuses_invalid_level_data() {
         ),
         (
             "Level has an invalid event.",
-            crafted_level(|b, at| b[at + 10..at + 12].copy_from_slice(&900u16.to_le_bytes())),
+            crafted_level(|b, at| b[at + 10..at + 12].copy_from_slice(&2501u16.to_le_bytes())),
         ),
         (
             "Level has an invalid event.",

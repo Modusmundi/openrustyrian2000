@@ -677,6 +677,11 @@ fn draw_one_enemy(g: &mut Game, enemy_offset: i32, i: usize) {
     if e.launchtype == 0 {
         return;
     }
+    // R10 (D-UB-TYRIAN2-5): a second-bank enemy launches its raw `elaunchtype`;
+    // one past `enemyDat` (damaged item data) launches nothing.
+    if usize::from(e.launchtype) > crate::lvlmast::ENEMY_NUM {
+        return;
+    }
 
     g.varz.temp_w = e.launchtype;
     let (launchspecial, linknum) = (e.launchspecial, e.linknum);
@@ -3240,22 +3245,18 @@ fn script_command(g: &mut Game, episode_file: &mut File, s: &mut [u8; 256]) -> F
             crate::loudness::play_song(g, (i32::from(g.varz.temp) - 1) as u32)?;
         }
 
-        b'T' => {
-            if g.config.timed_battle_mode {
-                // ]T[ 43 44 45 46 47 -- Episode 1
-                // ]T[ 03 03 04 05 06 -- Episode 5
-                let at = usize::from(g.config.time_battle_selection) * 3;
-                g.config.main_level = atoi_at(s, at) as u8;
-                g.mainint.jump_section = true;
-            }
+        b'T' if g.config.timed_battle_mode => {
+            // ]T[ 43 44 45 46 47 -- Episode 1
+            // ]T[ 03 03 04 05 06 -- Episode 5
+            let at = usize::from(g.config.time_battle_selection) * 3;
+            g.config.main_level = atoi_at(s, at) as u8;
+            g.mainint.jump_section = true;
         }
 
-        b'q' => {
-            if g.config.timed_battle_mode {
-                crate::mainint::je_high_score_check(g)?;
-                g.config.main_level = 0;
-                return Ok(Script::Return);
-            }
+        b'q' if g.config.timed_battle_mode => {
+            crate::mainint::je_high_score_check(g)?;
+            g.config.main_level = 0;
+            return Ok(Script::Return);
         }
 
         _ => {}
