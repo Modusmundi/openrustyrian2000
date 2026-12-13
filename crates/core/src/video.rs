@@ -258,8 +258,9 @@ pub fn init_video(g: &mut Game) -> Flow {
 
     // Create the window with a temporary initial size, hidden until we set up the
     // scaler and find the true window size
+    let title = String::from_utf8_lossy(&g.opentyr.opentyrian_str).into_owned();
     g.video.main_window = g.platform.create_window(
-        "OpenTyrian",
+        &title,
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         VGA_WIDTH,

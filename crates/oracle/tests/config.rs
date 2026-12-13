@@ -2,7 +2,8 @@
 
 use proptest::prelude::*;
 use rustyrian_core::config::{
-    self as cfg, CRYPT_KEY, DEFAULT_KEY_SETTINGS, JeSaveFileType, SAVE_FILES_NUM, State,
+    self as cfg, CRYPT_KEY, DEFAULT_KEY_SETTINGS, DEFAULT_MOUSE_SETTINGS, JeSaveFileType,
+    SAVE_FILES_NUM, State, T2K_HIGH_SCORES_SIZE, T2kHighScoreType,
 };
 use rustyrian_core::config_file::{ConfigOption, ConfigSection, ConfigString, ConfigValue};
 use rustyrian_core::game::Halt;
@@ -59,6 +60,65 @@ fn check_after(d: &mut Diff) {
     assert_eq!(c.mtrand, r.mtrand);
     assert_eq!(c.varz.temp, r.varz.temp);
     assert_eq!(d.c_calls(), d.rust_calls());
+}
+
+/// The state after `loadConfiguration` and `loadSaves` ran: saving is
+/// enabled and `mouseSettings` holds valid actions.
+fn loaded(d: &mut Diff) {
+    d.game.config.configuration_loaded = true;
+    d.game.config.mouse_settings = DEFAULT_MOUSE_SETTINGS;
+}
+
+/// Distinct name tables, as `JE_loadHelpText` fills them (full-length
+/// entries included), so the defaults `loadSaves` draws are visible.
+fn fill_names(d: &mut Diff) {
+    for (i, n) in d
+        .game
+        .config
+        .default_high_score_names
+        .iter_mut()
+        .enumerate()
+    {
+        let len = if i == 3 { 22 } else { 3 + i % 15 };
+        *n = [0; 23];
+        for (j, c) in n.iter_mut().take(len).enumerate() {
+            *c = b'A' + ((i + j) % 26) as u8;
+        }
+    }
+    for (i, n) in d.game.config.default_team_names.iter_mut().enumerate() {
+        let len = if i == 5 { 24 } else { 2 + i };
+        *n = [0; 25];
+        for (j, c) in n.iter_mut().take(len).enumerate() {
+            *c = b'a' + ((i * 3 + j) % 26) as u8;
+        }
+    }
+}
+
+const T2K_TIMED_ENTRY: usize = 4 + 1 + 29 + 1;
+const T2K_MAIN_ENTRY: usize = 4 + 4 + 1 + 29 + 1;
+
+/// File offsets of the 60 name-length bytes of the T2K high-score block.
+fn t2k_len_offsets() -> Vec<usize> {
+    let base = cfg::SAVE_FILE_SIZE + 4;
+    (0..30)
+        .map(|i| base + i * T2K_TIMED_ENTRY + 4)
+        .chain((0..30).map(|i| base + 30 * T2K_TIMED_ENTRY + i * T2K_MAIN_ENTRY + 8))
+        .collect()
+}
+
+fn any_t2k_scores() -> impl Strategy<Value = [[T2kHighScoreType; 3]; 20]> {
+    prop::collection::vec((any::<i32>(), 0usize..30, any::<u8>(), any::<u8>()), 60).prop_map(|v| {
+        let mut t = [[T2kHighScoreType::default(); 3]; 20];
+        for (k, (score, len, c, difficulty)) in v.into_iter().enumerate() {
+            let e = &mut t[k / 3][k % 3];
+            e.score = score;
+            e.difficulty = difficulty;
+            for (j, x) in e.player_name.iter_mut().take(len).enumerate() {
+                *x = 1 + (c.wrapping_add(j as u8) % 255);
+            }
+        }
+        t
+    })
 }
 
 fn read_opt(p: PathBuf) -> Option<Vec<u8>> {
@@ -184,14 +244,17 @@ fn save_saves_and_load_saves_round_trip() {
         prop::collection::vec(any_save(), SAVE_FILES_NUM),
         any::<[u8; 100]>(),
         any::<u16>(),
+        any_t2k_scores(),
     );
     diff::capped_runner(64)
-        .run(&strategy, |(saves, avail, level)| {
+        .run(&strategy, |(saves, avail, level, t2k)| {
             let (c_dir, r_dir) = (tmp("save-c"), tmp("save-r"));
             let mut d = Diff::new();
+            loaded(&mut d);
             d.game.config.save_files.copy_from_slice(&saves);
             d.game.config.editor_item_avail = avail;
             d.game.config.editor_level = level;
+            d.game.config.t2k_high_scores = t2k;
             split_user_dirs(&mut d, &c_dir, &r_dir);
             // SAFETY: plain C call.
             unsafe { b::saveSaves() };
@@ -208,25 +271,46 @@ fn save_saves_and_load_saves_round_trip() {
             check_after(&mut d);
             prop_assert_eq!(d.game.config.editor_item_avail, saved.editor_item_avail);
             prop_assert_eq!(d.game.config.editor_level, saved.editor_level);
+            prop_assert_eq!(d.game.config.t2k_high_scores, saved.t2k_high_scores);
+            prop_assert!(d.game.config.configuration_loaded);
             Ok(())
         })
         .expect("saveSaves/loadSaves round trip");
 }
 
 /// `loadSaves` on damaged files: any single corrupted byte (checksum
-/// failure, defaults drawn from `mt_rand`) and truncation.
+/// failure, defaults drawn from `mt_rand`; a T2K block byte, read as is)
+/// and truncation (an upstream-format 2502-byte save included).
 #[test]
 fn load_saves_damaged_files_match() {
-    let strategy = (0usize..2502, 1u8..=255, 0usize..2600, any::<u64>());
+    const FILE_SIZE: usize = cfg::SAVE_FILE_SIZE + 4 + T2K_HIGH_SCORES_SIZE;
+    let strategy = (
+        0usize..FILE_SIZE,
+        1u8..=255,
+        prop_oneof![Just(FILE_SIZE), Just(2502), 0usize..FILE_SIZE + 100],
+        any::<u64>(),
+        any_t2k_scores(),
+    );
+    let len_offsets = t2k_len_offsets();
     diff::capped_runner(64)
-        .run(&strategy, |(at, x, len, seed)| {
+        .run(&strategy, |(at, x, len, seed, t2k)| {
             let (c_dir, r_dir) = (tmp("dmg-c"), tmp("dmg-r"));
             let mut d = Diff::new();
+            loaded(&mut d);
+            fill_names(&mut d);
+            d.game.config.t2k_high_scores = t2k;
             split_user_dirs(&mut d, &c_dir, &r_dir);
             // SAFETY: plain C call.
             unsafe { b::saveSaves() };
             let mut data = std::fs::read(c_dir.join("tyrian.sav")).expect("saved");
-            data[at] ^= x;
+            prop_assert_eq!(data.len(), FILE_SIZE);
+            if len_offsets.contains(&at) {
+                // Name lengths past the buffer are undefined in C
+                // (D-UB-T2K-SCORE-NAME, tested separately).
+                data[at] = x % 30;
+            } else {
+                data[at] ^= x;
+            }
             data.truncate(len);
             for dir in [&c_dir, &r_dir] {
                 std::fs::write(dir.join("tyrian.sav"), &data).expect("write");
@@ -237,27 +321,90 @@ fn load_saves_damaged_files_match() {
                 level: 9,
                 ..Default::default()
             };
+            d.game.config.t2k_high_scores[4][1].difficulty = 77;
+            d.game.config.configuration_loaded = false;
             split_user_dirs(&mut d, &c_dir, &r_dir);
             // SAFETY: plain C call.
             unsafe { b::loadSaves() };
             cfg::load_saves(&mut d.game);
             check_after(&mut d);
+            prop_assert!(d.game.config.configuration_loaded);
             Ok(())
         })
         .expect("loadSaves on damaged files matches");
 }
 
-/// The freeware data ships no save; a missing file gives the defaults.
+/// A missing save gives the defaults, T2K high scores included.
 #[test]
 fn load_saves_missing_file_matches() {
     let (c_dir, r_dir) = (tmp("missing-c"), tmp("missing-r"));
     let mut d = Diff::new();
+    fill_names(&mut d);
     split_user_dirs(&mut d, &c_dir, &r_dir);
     // SAFETY: plain C call.
     unsafe { b::loadSaves() };
     cfg::load_saves(&mut d.game);
     check_after(&mut d);
     assert_eq!(d.game.config.editor_level, 800);
+    assert!(d.game.config.configuration_loaded);
+    assert_ne!(d.game.config.t2k_high_scores[19][2].player_name[0], 0);
+}
+
+/// D-UB-T2K-SCORE-NAME: a checksum-valid save whose T2K block has a name
+/// length past `playerName[30]` (C writes out of bounds, so it is not run)
+/// is rejected: the defaults are drawn as for any invalid save.
+#[test]
+fn load_saves_rejects_out_of_range_t2k_name_lengths() {
+    for (k, &at) in t2k_len_offsets().iter().enumerate() {
+        let dir = tmp("t2klen");
+        let mut d = Diff::new();
+        loaded(&mut d);
+        fill_names(&mut d);
+        d.game.config.save_files[0].level = 5;
+        d.game.config.editor_level = 3;
+        set_user_dir(&mut d.game, &dir);
+        cfg::save_saves(&mut d.game);
+        let mut data = std::fs::read(dir.join("tyrian.sav")).expect("saved");
+        data[at] = 30 + (k * 37 % 226) as u8;
+        std::fs::write(dir.join("tyrian.sav"), &data).expect("write");
+
+        let mut expected = Diff::new();
+        fill_names(&mut expected);
+        let dir2 = tmp("t2klen-missing");
+        set_user_dir(&mut expected.game, &dir2);
+        cfg::load_saves(&mut expected.game);
+
+        let mut r = Diff::new();
+        fill_names(&mut r);
+        set_user_dir(&mut r.game, &dir);
+        cfg::load_saves(&mut r.game);
+        assert_eq!(r.game.config, expected.game.config, "length byte {k}");
+        assert!(
+            format!("{:?}", r.rust_calls()).contains("'tyrian.sav' is invalid or missing."),
+            "length byte {k}"
+        );
+    }
+}
+
+/// Saving before `loadSaves` ran (`configuration_loaded` unset) writes no
+/// file and makes no call, in both engines.
+#[test]
+fn saves_are_skipped_until_loaded() {
+    let (c_dir, r_dir) = (tmp("unloaded-c"), tmp("unloaded-r"));
+    let mut d = Diff::new();
+    split_user_dirs(&mut d, &c_dir, &r_dir);
+    // SAFETY: plain C calls.
+    unsafe {
+        b::saveSaves();
+        b::saveConfiguration();
+    }
+    cfg::save_saves(&mut d.game);
+    cfg::save_configuration(&mut d.game);
+    check_after(&mut d);
+    assert!(d.rust_calls().is_empty());
+    for dir in [&c_dir, &r_dir] {
+        assert_eq!(std::fs::read_dir(dir).expect("dir").count(), 0);
+    }
 }
 
 /// Unwritable user directory: every open fails and is logged identically.
@@ -267,6 +414,7 @@ fn save_files_unwritable_dir_matches() {
     std::fs::write(base.join("file"), b"").expect("write");
     let dir = base.join("file").join("sub");
     let mut d = Diff::new();
+    loaded(&mut d);
     split_user_dirs(&mut d, &dir, &dir);
     // SAFETY: plain C calls.
     unsafe {
@@ -286,6 +434,8 @@ fn load_saves_each_checksum_failure_matches() {
     for k in 0..4 {
         let (c_dir, r_dir) = (tmp("sum-c"), tmp("sum-r"));
         let mut d = Diff::new();
+        loaded(&mut d);
+        fill_names(&mut d);
         d.game.config.save_files[0].level = 3;
         split_user_dirs(&mut d, &c_dir, &r_dir);
         // SAFETY: plain C call.
@@ -311,6 +461,7 @@ fn load_saves_each_checksum_failure_matches() {
 fn save_files_write_errors_match() {
     let (c_dir, r_dir) = (tmp("efbig-c"), tmp("efbig-r"));
     let mut d = Diff::new();
+    loaded(&mut d);
     split_user_dirs(&mut d, &c_dir, &r_dir);
     // SAFETY: this test runs in its own process (nextest); ignoring SIGXFSZ
     // turns over-limit writes into EFBIG errors.
@@ -364,14 +515,17 @@ fn save_configuration_matches() {
         0u32..4,
         -2i32..3,
         any::<bool>(),
+        prop::array::uniform3(1u8..=5),
     );
     diff::capped_runner(32)
         .run(
             &strategy,
-            |(bytes12, joy, dos, volumes, keys, scaler, mode, fullscreen, existing)| {
+            |(bytes12, joy, dos, volumes, keys, scaler, mode, fullscreen, existing, mouse)| {
                 let (c_dir, r_dir) = (tmp("cfg-c"), tmp("cfg-r"));
                 let mut d = Diff::new();
+                d.game.config.configuration_loaded = true;
                 let c = &mut d.game.config;
+                c.mouse_settings = mouse;
                 c.background2 = bytes12[0] & 1 != 0;
                 c.game_speed = bytes12[1];
                 c.input_device_ = bytes12[2];
@@ -403,6 +557,16 @@ fn save_configuration_matches() {
                         b"extra",
                         Some(b"x"),
                     );
+                    let s = rustyrian_core::config_file::config_add_section(
+                        &mut c.opentyrian_config,
+                        b"mouse",
+                        None,
+                    );
+                    rustyrian_core::config_file::config_set_string_option(
+                        s,
+                        b"middle mouse",
+                        Some(b"old"),
+                    );
                 }
                 (d.game.nortsong.tyr_music_volume, d.game.nortsong.fx_volume) = volumes;
                 d.game.video_scale.scaler = scaler;
@@ -431,7 +595,7 @@ fn je_save_game_and_je_load_game_match() {
         (
             any::<bool>(),
             any::<bool>(),
-            prop_oneof![Just(0u8), 0u8..10],
+            prop_oneof![Just(0u8), 0u8..13],
         ),
         prop::array::uniform2(any_items()),
         any_items(),
@@ -447,8 +611,10 @@ fn je_save_game_and_je_load_game_match() {
             |(slot, two_player, flags, items, last, cash, ep, level, misc, sidekick_level)| {
                 let (c_dir, r_dir) = (tmp("game-c"), tmp("game-r"));
                 let mut d = Diff::new();
+                loaded(&mut d);
                 d.game.file.custom_data_dir_path = Some(bytes(&data_dir()));
                 let c = &mut d.game.config;
+                c.timed_battle_mode = misc.5 & 1 != 0;
                 c.two_player_mode = two_player;
                 (c.super_tyrian, c.one_player_action, c.super_arcade_mode) = flags;
                 c.save_level = misc.0;
@@ -530,6 +696,34 @@ fn any_opentyrian_cfg() -> impl Strategy<Value = Option<Vec<u8>>> {
         ]),
     )
         .prop_map(|(a, b, c)| format!("section video\n{a}{b}{c}"));
+    let mouse = prop::collection::vec(
+        (
+            prop::sample::select(vec![
+                "'left mouse'",
+                "'right mouse'",
+                "'middle mouse'",
+                "mouse",
+            ]),
+            prop::sample::select(vec![
+                "'fire main weapon'",
+                "'fire left sidekick'",
+                "'fire right sidekick'",
+                "'fire both sidekicks'",
+                "'change rear mode'",
+                "'Fire Main Weapon'",
+                "''",
+                "(a b)",
+            ]),
+        ),
+        0..5,
+    )
+    .prop_map(|v| {
+        let mut s = String::from("section mouse\n");
+        for (k, v) in v {
+            s.push_str(&format!("  item {k} {v}\n"));
+        }
+        s
+    });
     let keyboard = prop::collection::vec(
         (
             prop::sample::select(vec![
@@ -565,8 +759,8 @@ fn any_opentyrian_cfg() -> impl Strategy<Value = Option<Vec<u8>>> {
         1 => Just(None),
         1 => Just(Some(b"section 'unterminated\n".to_vec())),
         1 => Just(Some(b"\x01dir".to_vec())),
-        6 => (prop::option::of(video), prop::option::of(keyboard))
-            .prop_map(|(v, k)| Some(format!("{}{}", v.unwrap_or_default(), k.unwrap_or_default()).into_bytes())),
+        6 => (prop::option::of(video), prop::option::of(keyboard), prop::option::of(mouse))
+            .prop_map(|(v, k, m)| Some(format!("{}{}{}", v.unwrap_or_default(), k.unwrap_or_default(), m.unwrap_or_default()).into_bytes())),
     ]
 }
 
@@ -581,9 +775,14 @@ fn write_opentyrian_cfg(dir: &Path, cfg: &Option<Vec<u8>>) {
 
 #[test]
 fn load_open_tyrian_config_matches() {
-    let strategy = (any_opentyrian_cfg(), -1i32..3, any::<[u32; 8]>());
+    let strategy = (
+        any_opentyrian_cfg(),
+        -1i32..3,
+        any::<[u32; 8]>(),
+        any::<[u8; 3]>(),
+    );
     diff::capped_runner(64)
-        .run(&strategy, |(cfg, fullscreen, keys)| {
+        .run(&strategy, |(cfg, fullscreen, keys, mouse)| {
             let (c_dir, r_dir) = (tmp("otc-c"), tmp("otc-r"));
             for dir in [&c_dir, &r_dir] {
                 write_opentyrian_cfg(dir, &cfg);
@@ -591,6 +790,7 @@ fn load_open_tyrian_config_matches() {
             let mut d = Diff::new();
             d.game.video.fullscreen_display = fullscreen;
             d.game.config.key_settings = keys;
+            d.game.config.mouse_settings = mouse;
             split_user_dirs(&mut d, &c_dir, &r_dir);
             // SAFETY: plain C call.
             unsafe { b::ot_s_config_loadOpenTyrianConfig() };
@@ -665,7 +865,7 @@ fn je_set_new_game_speed_matches() {
 /// A valid `opentyrian.cfg` changes every setting it names, in both engines.
 #[test]
 fn load_open_tyrian_config_applies_options() {
-    let text = b"section video\n  item fullscreen 1\n  item scaler 'hq4x'\n  item scaling_mode 'Fit 4:3'\nsection keyboard\n  item fire W\n";
+    let text = b"section video\n  item fullscreen 1\n  item scaler 'hq4x'\n  item scaling_mode 'Fit 4:3'\nsection keyboard\n  item fire W\nsection mouse\n  item 'left mouse' 'change rear mode'\n  item 'middle mouse' 'fire right sidekick'\n";
     let (c_dir, r_dir) = (tmp("apply-c"), tmp("apply-r"));
     for dir in [&c_dir, &r_dir] {
         std::fs::write(dir.join("opentyrian.cfg"), text).expect("write");
@@ -684,6 +884,7 @@ fn load_open_tyrian_config_applies_options() {
     );
     assert_eq!(g.video.scaling_mode.to_c(), 3);
     assert_ne!(g.config.key_settings[4], DEFAULT_KEY_SETTINGS[4]);
+    assert_eq!(g.config.mouse_settings, [5, 4, 3]);
 }
 
 #[test]
@@ -762,6 +963,10 @@ fn mirror_round_trip() {
         two_player_linked: true,
         one_player_action: true,
         super_tyrian: true,
+        timed_battle_mode: true,
+        time_battle_selection: 33,
+        mouse_settings: [2, 3, 1],
+        configuration_loaded: true,
         trent_win: true,
         super_arcade_mode: 11,
         super_arcade_power_up: 12,
@@ -804,6 +1009,19 @@ fn mirror_round_trip() {
     for (i, a) in s.editor_item_avail.iter_mut().enumerate() {
         *a = (i % 3) as u8;
     }
+    for (z, row) in s.t2k_high_scores.iter_mut().enumerate() {
+        for (y, e) in row.iter_mut().enumerate() {
+            e.score = (z * 1000 + y) as i32 - 500;
+            e.player_name = std::array::from_fn(|j| (z + y + j) as u8);
+            e.difficulty = (z + y) as u8;
+        }
+    }
+    for (i, n) in s.default_high_score_names.iter_mut().enumerate() {
+        *n = std::array::from_fn(|j| (i + j + 1) as u8);
+    }
+    for (i, n) in s.default_team_names.iter_mut().enumerate() {
+        *n = std::array::from_fn(|j| (i * 2 + j + 1) as u8);
+    }
     assert_eq!(s.save_files.len(), SAVE_FILES_NUM);
     let cs = |t: &str| ConfigString(Some(t.as_bytes().to_vec()));
     s.opentyrian_config.sections = vec![
@@ -835,5 +1053,7 @@ fn mirror_round_trip() {
 fn default_key_settings_match_c() {
     // SAFETY: reading a const C table.
     assert_eq!(DEFAULT_KEY_SETTINGS, unsafe { b::defaultKeySettings });
+    // SAFETY: reading a const C table.
+    assert_eq!(DEFAULT_MOUSE_SETTINGS, unsafe { b::defaultMouseSettings });
     assert_eq!(CRYPT_KEY.len(), 10);
 }

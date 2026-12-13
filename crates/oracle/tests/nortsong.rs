@@ -5,6 +5,7 @@ use rustyrian_core::game::Halt;
 use rustyrian_core::loudness::{self as ld, AudioState, audio};
 use rustyrian_core::nortsong::{self as ns, SampleBuf, State};
 use rustyrian_core::platform::Platform;
+use rustyrian_core::sndmast::{SFX_COUNT, SOUND_COUNT, VOICE_COUNT};
 use rustyrian_harness::{CallLog, test_session};
 use rustyrian_oracle::bindings as b;
 use rustyrian_oracle::diff::{self, Diff};
@@ -370,7 +371,7 @@ fn out_of_range_sample_numbers_queue_silence() {
     let mut d = fresh(&data_dir(), 0);
     assert!(ld::init_audio(&mut d.game));
     assert_eq!(ns::load_snd_file(&mut d.game, false), Ok(()));
-    for n in [0u8, 39, 255] {
+    for n in [0u8, SOUND_COUNT as u8 + 1, 255] {
         ns::je_play_sample_num(&mut d.game, 2);
         d.rust_calls();
         ns::je_play_sample_num(&mut d.game, n);
@@ -398,8 +399,8 @@ fn snd_file(count: u16, positions: &[u32], payload: &[u8]) -> Vec<u8> {
 /// sound larger than the whole file holds only the bytes after its position.
 #[test]
 fn crafted_sound_files_load_bounded() {
-    const SFX: usize = 29;
-    const VOICES: usize = 9;
+    const SFX: usize = SFX_COUNT;
+    const VOICES: usize = VOICE_COUNT;
     let header = |n: usize| 2 + 4 * n as u32;
     let payload: Vec<u8> = (0..50u8).collect();
     let cases: Vec<(&str, Vec<u8>, Vec<u8>)> = vec![

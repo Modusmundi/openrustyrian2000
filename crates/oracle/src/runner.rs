@@ -11,7 +11,7 @@
 //!
 //! At least one of `--frames`/`--until-ms` is required. The runner sets
 //! `XDG_CONFIG_HOME` and `HOME` to the user directory (so C uses
-//! `<userdir>/opentyrian` and Rust `<userdir>/openrustyrian2000`), `TZ=UTC`, and passes
+//! `<userdir>/opentyrian2000` and Rust `<userdir>/openrustyrian2000`), `TZ=UTC`, and passes
 //! `--data=DIR` to the game.
 
 use anyhow::{Context, Result, bail};

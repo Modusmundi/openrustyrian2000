@@ -276,16 +276,10 @@ fn any_event() -> impl Strategy<Value = Event> {
         any_text().prop_map(Event::TextInput),
         (-200i32..3000, -200i32..3000, -5i32..5, -5i32..5)
             .prop_map(|(x, y, xrel, yrel)| Event::MouseMotion { x, y, xrel, yrel }),
-        (1u8..32, -200i32..3000, -200i32..3000).prop_map(|(button, x, y)| Event::MouseButtonDown {
-            button,
-            x,
-            y
-        }),
-        (1u8..32, -200i32..3000, -200i32..3000).prop_map(|(button, x, y)| Event::MouseButtonUp {
-            button,
-            x,
-            y
-        }),
+        (prop_oneof![1u8..4, 1u8..32], -200i32..3000, -200i32..3000)
+            .prop_map(|(button, x, y)| Event::MouseButtonDown { button, x, y }),
+        (prop_oneof![1u8..4, 1u8..32], -200i32..3000, -200i32..3000)
+            .prop_map(|(button, x, y)| Event::MouseButtonUp { button, x, y }),
     ]
 }
 
@@ -299,9 +293,13 @@ proptest! {
         relative: bool,
         nearly_full: bool,
         display in -1i32..1,
+        mouse_settings in prop::array::uniform3(0u8..7),
+        mouse_pressed: [bool; 4],
     ) {
         let mut d = Both::new(&[]);
         d.game.video.fullscreen_display = display;
+        d.game.config.mouse_settings = mouse_settings;
+        d.game.keyboard.mouse_pressed = mouse_pressed;
         d.store();
         prop_assert_eq!(d.init_video(), None);
         d.game.video.last_output_rect = rect;
