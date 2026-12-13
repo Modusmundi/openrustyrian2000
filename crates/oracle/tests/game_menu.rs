@@ -1941,7 +1941,7 @@ fn je_item_screen_t2k_shop_matches() {
     let shops: [(usize, [u8; 5]); 7] = [
         (0, [14, 15, 16, 17, 18]),
         (1, [43, 44, 45, 46, 47]),
-        (2, [41, 42, 48, 49, 50]),
+        (2, [9, 48, 49, 50, 51]),
         (8, [6, 7, 8, 9, 10]),
         (3, [6, 2, 3, 4, 5]),
         (5, [30, 31, 32, 33, 34]),
@@ -1955,7 +1955,7 @@ fn je_item_screen_t2k_shop_matches() {
             }
             let p = &mut g.player.player[0];
             p.items.ship = start_ship;
-            p.items.weapon[1].id = 41;
+            p.items.weapon[1].id = 9;
             p.weapon_mode = 2;
         });
     }
