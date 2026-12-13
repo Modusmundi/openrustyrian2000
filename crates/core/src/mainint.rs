@@ -2535,12 +2535,10 @@ pub fn je_sf_codes(g: &mut Game, player_num: u8, px: i16, py: i16, mouse_x: i16,
             let temp3: u8 = if g.config.super_tyrian { 21 } else { 3 };
             for temp2 in 0..usize::from(temp3) {
                 // Use SuperTyrian ShipCombos or not?
-                // C reads one row past `shipCombos` for ship 14, which no
-                // ship table entry has (D-UB-SFCODES-SHIP): no combo.
                 let temp5 = if g.config.super_tyrian {
                     SHIP_COMBOS_B[temp2]
                 } else {
-                    SHIP_COMBOS.get(ship as usize).map_or(0, |row| row[temp2])
+                    SHIP_COMBOS[ship as usize][temp2]
                 };
 
                 let code = &mut g.varz.sf_current_code[pi][temp2];

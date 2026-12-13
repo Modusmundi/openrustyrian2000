@@ -334,7 +334,7 @@ fn gamma_check_matches_c() {
 fn sf_codes_match_c() {
     let strategy = (
         1u8..=2,
-        prop_oneof![0u8..=13, 15u8..=255],
+        any::<u8>(),
         (-2i16..=2, -2i16..=2),
         any::<bool>(),
         any::<bool>(),
@@ -1664,23 +1664,6 @@ fn end_level_ani_matches_c() {
         );
         assert_eq!(out, Ok(()), "{case:?}");
     }
-}
-
-/// D-UB-SFCODES-SHIP: ship 14 has no row in `shipCombos` (C reads one row
-/// past its end); Rust treats it as a ship without combos, which cancels
-/// every combo in progress.
-#[test]
-fn sf_codes_ship_without_combo_row_cancels_combos() {
-    let mut rig = Rig::from_fixture("ots 1\n", 500);
-    let g = &mut rig.g;
-    g.player.player[0].items.ship = 14;
-    g.config.super_tyrian = false;
-    g.varz.sf_current_code = [[3; 21]; 2];
-    g.varz.sf_executed = [0; 2];
-    mi::je_sf_codes(g, 1, 10, 10, 10, 5);
-    assert_eq!(g.varz.sf_current_code[0][..3], [0, 0, 0]);
-    assert_eq!(g.varz.sf_current_code[0][3..], [3; 18]);
-    assert_eq!(g.varz.sf_executed, [0, 0]);
 }
 
 #[test]

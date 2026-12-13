@@ -2759,7 +2759,7 @@ c = "mainint.c::JE_SFCodes"
 c_sha = "37be49aee8cd"
 rust = "rustyrian_core::mainint::je_sf_codes"
 status = "verified"
-verify = ["diff:mainint::sf_codes_match_c", "diff:mainint::sf_codes_ship_without_combo_row_cancels_combos"]
+verify = ["diff:mainint::sf_codes_match_c"]
 notes = ""
 
 [[fn]]
