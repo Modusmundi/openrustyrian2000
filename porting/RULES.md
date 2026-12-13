@@ -102,7 +102,7 @@ undefined upstream), recorded as `dead-config`.
 
 ## R12. Change scope
 No refactors or features before sign-off. The only allowed behaviour
-differences are R10 guards, `D-PRODUCT-1` (R14), and the `security`
+differences are R10 guards, the `product` divergences (`D-PRODUCT-1`, R14), and the `security`
 divergences recorded in `porting/divergences.md` (netplay input validation).
 
 ## R13. License headers
@@ -120,7 +120,8 @@ Each module starts with the C file's SPDX license and copyright lines.
 ## R14. Paths and formats
 File formats and names are identical to the reference (`opentyrian.cfg`,
 `tyrian.cfg`, `tyrian.sav`, `demorec.N`, `newsh$.shp`), as is the data-directory
-search (`file.c:66-119`). The user directory differs: the reference uses
+search (`file.c:66-119`), except that `<user directory>/data` is tried after
+every upstream candidate failed (`D-PRODUCT-3`). The user directory differs: the reference uses
 `opentyrian2000`/`OpenTyrian2000`; the port uses `$XDG_CONFIG_HOME/openrustyrian2000`,
 then `$HOME/.config/openrustyrian2000` on Unix, `%APPDATA%\openrustyrian2000` on Windows.
 Portable mode keeps upstream's rule (an `opentyrian.cfg` beside the executable

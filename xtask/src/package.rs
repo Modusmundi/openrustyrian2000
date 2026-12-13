@@ -3,16 +3,23 @@
 //!
 //! |Target|Archive|Contents|
 //! |---|---|---|
-//! |`*-linux-*`|`openrustyrian2000-<version>-linux-<arch>.tar.gz`|`openrustyrian2000/{openrustyrian2000, data/, COPYING, licenses/}`|
-//! |`*-windows-*`|`openrustyrian2000-<version>-windows-<arch>.zip`|`openrustyrian2000/{openrustyrian2000.exe, data/, COPYING.txt, licenses/}`|
-//! |`*-apple-darwin`|`openrustyrian2000-<version>-macos-<arch>.zip`|`OpenRustyrian2000.app` (below)|
+//! |`*-linux-*`|`openrustyrian2000-<version>-linux-<arch>.tar.gz`|`openrustyrian2000/{openrustyrian2000, get-data.sh, README.txt, COPYING, licenses/}`|
+//! |`*-windows-*`|`openrustyrian2000-<version>-windows-<arch>.zip`|`openrustyrian2000/{openrustyrian2000.exe, get-data.ps1, README.txt, COPYING.txt, licenses/}`|
+//! |`*-apple-darwin`|`openrustyrian2000-<version>-macos-<arch>.zip`|`OpenRustyrian2000.app` (below), `get-data.sh`, `README.txt`|
+//!
+//! No archive carries the Tyrian 2000 data: it is downloaded, never
+//! redistributed. `get-data.sh`/`get-data.ps1` (from `packaging/`) download
+//! and verify it and install it into the user data directory, where the game
+//! looks after upstream's candidates (divergence D-PRODUCT-3); `README.txt`
+//! explains it. `licenses/` holds `SDL2.txt`.
 //!
 //! `universal-apple-darwin` joins an `aarch64` and an `x86_64` binary with
 //! `lipo` into `openrustyrian2000-<version>-macos-universal.zip`. The app bundle
 //! follows upstream `make_macos.sh`: `Contents/Info.plist`,
-//! `Contents/MacOS/openrustyrian2000`, and in `Contents/Resources` the data (found
-//! through `SDL_GetBasePath`), `COPYING.txt`, `licenses/` and the icon (the
-//! 128 px Linux icon as an `ic07` PNG entry). SDL2 is linked in statically
+//! `Contents/MacOS/openrustyrian2000`, and in `Contents/Resources`
+//! `COPYING.txt`, `licenses/` and the icon (the 128 px Linux icon as an `ic07`
+//! PNG entry); nothing is added to the signed bundle afterwards, since the
+//! data lives outside it. SDL2 is linked in statically
 //! (`sdl2-sys` features `bundled,static-link`), so no framework travels with
 //! it. On a macOS host the bundle is ad-hoc signed, as upstream does.
 //!
@@ -39,23 +46,22 @@ pub struct Options {
 
 /// Source files of a package, outside the binary.
 pub struct Inputs {
-    /// `data/` as `cargo xtask fetch-data` leaves it.
-    pub data: PathBuf,
     pub copying: PathBuf,
-    /// `licenses/` (`Tyrian.txt`: upstream `doc/tyrian-freeware-license.txt`;
-    /// `SDL2.txt`: SDL2's zlib license).
+    /// `licenses/` (`SDL2.txt`: SDL2's zlib license).
     pub licenses: PathBuf,
     /// Upstream `linux/icons/tyrian-128.png`.
     pub icon: PathBuf,
+    /// `packaging/`: `get-data.sh`, `get-data.ps1`, `README.txt`.
+    pub packaging: PathBuf,
 }
 
 impl Inputs {
     pub fn of(root: &Path) -> Inputs {
         Inputs {
-            data: root.join("data"),
             copying: root.join("COPYING"),
             licenses: root.join("licenses"),
             icon: root.join("vendor/opentyrian/linux/icons/tyrian-128.png"),
+            packaging: root.join("packaging"),
         }
     }
 }
@@ -138,7 +144,10 @@ pub fn run(root: &Path, opts: &Options) -> Result<()> {
         Kind::Zip | Kind::App => write_zip(&stage, &archive)?,
     }
     let listing = list_archive(&archive)?;
-    if !listing.iter().any(|(p, m)| is_executable(p) && *m == 0o755) {
+    if !listing
+        .iter()
+        .any(|(p, m)| is_executable(p) && !p.ends_with("get-data.sh") && *m == 0o755)
+    {
         bail!("{}: no executable entry", archive.display());
     }
     eprintln!("package: {} entries", listing.len());
@@ -208,8 +217,9 @@ fn build(root: &Path, target: &str) -> Result<PathBuf> {
     Ok(target_dir.join(target).join("release").join(exe))
 }
 
-/// `stage/openrustyrian2000/`: the binary, `data/`, `COPYING` (`COPYING.txt` on
-/// Windows, as upstream) and `licenses/`.
+/// `stage/openrustyrian2000/`: the binary, the get-data script (`get-data.ps1`
+/// on Windows, `get-data.sh` elsewhere), `README.txt`, `COPYING`
+/// (`COPYING.txt` on Windows, as upstream) and `licenses/`.
 pub fn stage_plain(inputs: &Inputs, binary: &Path, stage: &Path, windows: bool) -> Result<()> {
     let top = stage.join("openrustyrian2000");
     std::fs::create_dir_all(&top)?;
@@ -222,11 +232,16 @@ pub fn stage_plain(inputs: &Inputs, binary: &Path, stage: &Path, windows: bool) 
     let copying = if windows { "COPYING.txt" } else { "COPYING" };
     copy(&inputs.copying, &top.join(copying))?;
     copy_licenses(inputs, &top.join("licenses"))?;
-    copy_data(&inputs.data, &top.join("data"))
+    let script = if windows {
+        "get-data.ps1"
+    } else {
+        "get-data.sh"
+    };
+    copy_packaging(inputs, &top, &[script, "README.txt"])
 }
 
-/// `stage/OpenRustyrian2000.app`, modeled on upstream `make_macos.sh`. Returns the
-/// bundle path.
+/// `stage/OpenRustyrian2000.app`, modeled on upstream `make_macos.sh`, with
+/// `get-data.sh` and `README.txt` beside it. Returns the bundle path.
 pub fn stage_app(inputs: &Inputs, binary: &Path, stage: &Path, version: &str) -> Result<PathBuf> {
     let app = stage.join("OpenRustyrian2000.app");
     let contents = app.join("Contents");
@@ -235,12 +250,12 @@ pub fn stage_app(inputs: &Inputs, binary: &Path, stage: &Path, version: &str) ->
     std::fs::create_dir_all(&resources)?;
     std::fs::write(contents.join("Info.plist"), info_plist(version))?;
     copy(binary, &contents.join("MacOS/openrustyrian2000"))?;
-    copy_data(&inputs.data, &resources.join("data"))?;
     copy(&inputs.copying, &resources.join("COPYING.txt"))?;
     copy_licenses(inputs, &resources.join("licenses"))?;
     let png = std::fs::read(&inputs.icon)
         .with_context(|| format!("reading {}", inputs.icon.display()))?;
     std::fs::write(resources.join("OpenRustyrian2000.icns"), icns(&png)?)?;
+    copy_packaging(inputs, stage, &["get-data.sh", "README.txt"])?;
     Ok(app)
 }
 
@@ -299,29 +314,13 @@ fn copy(from: &Path, to: &Path) -> Result<()> {
 
 fn copy_licenses(inputs: &Inputs, dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir)?;
-    for name in ["Tyrian.txt", "SDL2.txt"] {
-        copy(&inputs.licenses.join(name), &dir.join(name))?;
-    }
-    Ok(())
+    copy(&inputs.licenses.join("SDL2.txt"), &dir.join("SDL2.txt"))
 }
 
-/// The data files (not `fetch-data`'s dot-file stamp).
-fn copy_data(data: &Path, dir: &Path) -> Result<()> {
-    std::fs::create_dir_all(dir)?;
-    let mut n = 0;
-    for e in std::fs::read_dir(data)
-        .with_context(|| format!("{} (run `cargo xtask fetch-data`)", data.display()))?
-    {
-        let e = e?;
-        let name = e.file_name();
-        if name.to_string_lossy().starts_with('.') || !e.path().is_file() {
-            continue;
-        }
-        copy(&e.path(), &dir.join(&name))?;
-        n += 1;
-    }
-    if n == 0 {
-        bail!("{} holds no data files", data.display());
+/// `names` from `packaging/` into `dir`.
+fn copy_packaging(inputs: &Inputs, dir: &Path, names: &[&str]) -> Result<()> {
+    for name in names {
+        copy(&inputs.packaging.join(name), &dir.join(name))?;
     }
     Ok(())
 }
@@ -348,11 +347,14 @@ fn entries(stage: &Path) -> Result<Vec<(String, PathBuf, bool)>> {
     Ok(out)
 }
 
-/// Executables: the binary in every layout.
+/// Executables: the binary in every layout, and `get-data.sh`.
 fn is_executable(rel: &str) -> bool {
     matches!(
         rel,
-        "openrustyrian2000/openrustyrian2000" | "openrustyrian2000/openrustyrian2000.exe"
+        "openrustyrian2000/openrustyrian2000"
+            | "openrustyrian2000/openrustyrian2000.exe"
+            | "openrustyrian2000/get-data.sh"
+            | "get-data.sh"
     ) || rel.ends_with(".app/Contents/MacOS/openrustyrian2000")
 }
 
@@ -458,20 +460,19 @@ mod tests {
             std::fs::remove_dir_all(&tmp)?;
         }
         let root = tmp.join("root");
-        std::fs::create_dir_all(root.join("data"))?;
         std::fs::create_dir_all(root.join("licenses"))?;
-        std::fs::write(root.join("data/tyrian1.lvl"), b"lvl")?;
-        std::fs::write(root.join("data/music.mus"), b"mus")?;
-        std::fs::write(root.join("data/.sha256"), b"stamp")?;
+        std::fs::create_dir_all(root.join("packaging"))?;
         std::fs::write(root.join("COPYING"), b"GPL")?;
-        std::fs::write(root.join("licenses/Tyrian.txt"), b"freeware")?;
         std::fs::write(root.join("licenses/SDL2.txt"), b"zlib")?;
         std::fs::write(root.join("icon.png"), png_128())?;
+        for name in ["get-data.sh", "get-data.ps1", "README.txt"] {
+            std::fs::write(root.join("packaging").join(name), name)?;
+        }
         let inputs = Inputs {
-            data: root.join("data"),
             copying: root.join("COPYING"),
             licenses: root.join("licenses"),
             icon: root.join("icon.png"),
+            packaging: root.join("packaging"),
         };
         let bin = tmp.join("dummy-binary");
         std::fs::write(&bin, b"\x7fELF dummy")?;
@@ -508,12 +509,10 @@ mod tests {
             vec![
                 ("openrustyrian2000/".to_owned(), 0o755),
                 ("openrustyrian2000/COPYING".to_owned(), 0o644),
-                ("openrustyrian2000/data/".to_owned(), 0o755),
-                ("openrustyrian2000/data/music.mus".to_owned(), 0o644),
-                ("openrustyrian2000/data/tyrian1.lvl".to_owned(), 0o644),
+                ("openrustyrian2000/README.txt".to_owned(), 0o644),
+                ("openrustyrian2000/get-data.sh".to_owned(), 0o755),
                 ("openrustyrian2000/licenses/".to_owned(), 0o755),
                 ("openrustyrian2000/licenses/SDL2.txt".to_owned(), 0o644),
-                ("openrustyrian2000/licenses/Tyrian.txt".to_owned(), 0o644),
                 ("openrustyrian2000/openrustyrian2000".to_owned(), 0o755),
             ]
         );
@@ -538,12 +537,10 @@ mod tests {
             [
                 "openrustyrian2000/",
                 "openrustyrian2000/COPYING.txt",
-                "openrustyrian2000/data/",
-                "openrustyrian2000/data/music.mus",
-                "openrustyrian2000/data/tyrian1.lvl",
+                "openrustyrian2000/README.txt",
+                "openrustyrian2000/get-data.ps1",
                 "openrustyrian2000/licenses/",
                 "openrustyrian2000/licenses/SDL2.txt",
-                "openrustyrian2000/licenses/Tyrian.txt",
                 "openrustyrian2000/openrustyrian2000.exe",
             ]
         );
@@ -596,18 +593,6 @@ mod tests {
                     0o644
                 ),
                 (
-                    "OpenRustyrian2000.app/Contents/Resources/data/".to_owned(),
-                    0o755
-                ),
-                (
-                    "OpenRustyrian2000.app/Contents/Resources/data/music.mus".to_owned(),
-                    0o644
-                ),
-                (
-                    "OpenRustyrian2000.app/Contents/Resources/data/tyrian1.lvl".to_owned(),
-                    0o644
-                ),
-                (
                     "OpenRustyrian2000.app/Contents/Resources/licenses/".to_owned(),
                     0o755
                 ),
@@ -615,10 +600,8 @@ mod tests {
                     "OpenRustyrian2000.app/Contents/Resources/licenses/SDL2.txt".to_owned(),
                     0o644
                 ),
-                (
-                    "OpenRustyrian2000.app/Contents/Resources/licenses/Tyrian.txt".to_owned(),
-                    0o644
-                ),
+                ("README.txt".to_owned(), 0o644),
+                ("get-data.sh".to_owned(), 0o755),
             ]
         );
         std::fs::remove_dir_all(&tmp)?;

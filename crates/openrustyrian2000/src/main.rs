@@ -31,7 +31,7 @@ fn instrumented(o: &Options) -> bool {
 /// What `SDL_GetBasePath` reports, with its trailing separator: the
 /// executable's directory, except inside a macOS app bundle, where SDL2
 /// returns the bundle's resource directory (`NSBundle.resourcePath`,
-/// `Contents/Resources`), which holds the packaged `data/`.
+/// `Contents/Resources`), where upstream looks for `data/`.
 fn sdl_base_path() -> Option<String> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;

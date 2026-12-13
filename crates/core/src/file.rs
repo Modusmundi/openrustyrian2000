@@ -854,7 +854,40 @@ pub fn find_data_files(g: &mut Game) -> bool {
     g.file.data_dir_path = Some(Vec::new());
     g.file.data_dir_path_len = 0;
 
-    file_exists(filename.as_bytes())
+    if file_exists(filename.as_bytes()) {
+        return true;
+    }
+
+    // D-PRODUCT-3: `<user directory>/data`, where the release archives'
+    // get-data scripts install the downloaded data. Tried only once every
+    // upstream candidate (the current directory included) has failed, so it
+    // never changes the directory upstream chooses; `--data` returned above.
+    if let Some(p) = user_data_dir_path(g) {
+        g.file.data_dir_path_len = p.len();
+        g.file.data_dir_path = Some(p);
+
+        if data_file_exists(g, filename) {
+            return true;
+        }
+
+        g.file.data_dir_path = Some(Vec::new());
+        g.file.data_dir_path_len = 0;
+    }
+
+    false
+}
+
+/// `<user directory>/data` (D-PRODUCT-3), once `determineUserDirPath` (or
+/// `--userdir`, D-PRODUCT-2) has set a non-empty user directory; `main` loads
+/// the configuration, which determines it, before searching for data.
+pub fn user_data_dir_path(g: &Game) -> Option<Vec<u8>> {
+    let dir = g.file.user_dir_path.as_deref()?;
+    if g.file.user_dir_path_len == 0 {
+        return None;
+    }
+    let mut p = dir[..g.file.user_dir_path_len].to_vec();
+    p.extend_from_slice(b"/data");
+    Some(p)
 }
 
 #[doc(alias = "dataFileExists")]
