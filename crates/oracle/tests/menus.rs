@@ -34,6 +34,10 @@ fn mirror_round_trip() {
         row[0] = b'A' + i as u8;
         row[25] = 1;
     }
+    for (i, row) in s.timed_battle_name.iter_mut().enumerate() {
+        row[0] = b'0' + i as u8;
+        row[22] = 2;
+    }
     s.store_to_c();
     assert_eq!(diff::load::<State>(), s);
 }
@@ -52,7 +56,7 @@ fn menu_keys() -> Vec<Act> {
     ]
 }
 
-/// Runs menu `which` (0 gameplay, 1 episode, 2 difficulty) on both engines
+/// Runs menu `which` (0 gameplay, 1 episode, 2 difficulty, 3 timed battle) on both engines
 /// with the given interactions and names; compares the outcome, every call
 /// and the whole state. Returns the game's `difficultyLevel` afterwards.
 fn run_menu(which: u8, acts: &[(Act, u32)], names: &State, avail: [bool; 5]) -> i8 {
@@ -67,6 +71,11 @@ fn run_menu(which: u8, acts: &[(Act, u32)], names: &State, avail: [bool; 5]) -> 
         0 => rig.run(|| unsafe { b::gameplaySelect() }, menus::gameplay_select),
         // SAFETY: plain C call inside the guard.
         1 => rig.run(|| unsafe { b::episodeSelect() }, menus::episode_select),
+        // SAFETY: plain C call inside the guard.
+        3 => rig.run(
+            || unsafe { b::timedBattleSelect() },
+            menus::timed_battle_select,
+        ),
         // SAFETY: plain C call inside the guard.
         _ => rig.run(
             || unsafe { b::difficultySelect() },
@@ -103,15 +112,29 @@ fn acts(targets: Vec<(i32, i32)>, keys: Vec<Act>) -> impl Strategy<Value = Vec<(
 // case counts are capped at 48 whatever `PROPTEST_CASES` says.
 
 /// `gameplaySelect`: keyboard and mouse navigation, the disabled network
-/// item, choosing a mode or cancelling.
+/// item, choosing a mode (timed battle included) or cancelling.
 #[test]
 fn gameplay_select_matches() {
     let s = (
-        acts((0..4).map(|i| (160, 60 + 24 * i)).collect(), menu_keys()),
+        acts((0..5).map(|i| (160, 60 + 24 * i)).collect(), menu_keys()),
         any_names(),
     );
     run_capped(48, s, |(acts, names)| {
         run_menu(0, &acts, &names, [true; 5]);
+        Ok(())
+    });
+}
+
+/// `timedBattleSelect` (Tyrian 2000): keyboard and mouse navigation; each
+/// battle starts its episode (1 or 5) and sets the battle number.
+#[test]
+fn timed_battle_select_matches() {
+    let s = (
+        acts((0..3).map(|i| (160, 60 + 24 * i)).collect(), menu_keys()),
+        any_names(),
+    );
+    run_capped(48, s, |(acts, names)| {
+        run_menu(3, &acts, &names, [true; 5]);
         Ok(())
     });
 }
@@ -221,6 +244,9 @@ fn item_names() -> State {
     for row in &mut s.gameplay_name {
         row[..4].copy_from_slice(b"Item");
     }
+    for row in &mut s.timed_battle_name {
+        row[..4].copy_from_slice(b"Item");
+    }
     s
 }
 
@@ -231,24 +257,29 @@ fn menus_clicks_and_keys_match() {
     let names = item_names();
     let click = |x: i32, y: i32| vec![(Act::Move(x, y), 20), (Act::Click(1), 20)];
     // Each item of each menu, chosen by a left click.
-    for i in 0..4 {
+    for i in 0..5 {
         run_menu(0, &click(160, 60 + 24 * i), &names, [true; 5]);
+    }
+    for i in 0..4 {
         run_menu(1, &click(30, 56 + 30 * i), &names, [true; 5]);
     }
     for i in 0..3 {
         run_menu(2, &click(160, 60 + 24 * i), &names, [true; 5]);
+        run_menu(3, &click(160, 60 + 24 * i), &names, [true; 5]);
     }
     // The network item does nothing; cancel afterwards.
     let keys = |k: &[&'static str]| k.iter().map(|&k| (Act::Key(k), 20)).collect::<Vec<_>>();
     run_menu(
         0,
-        &keys(&["DOWN", "DOWN", "DOWN", "RETURN", "UP", "ESCAPE"]),
+        &keys(&["DOWN", "DOWN", "DOWN", "DOWN", "RETURN", "UP", "ESCAPE"]),
         &names,
         [true; 5],
     );
     // Wrapping both ways.
     run_menu(0, &keys(&["UP", "DOWN", "RETURN"]), &names, [true; 5]);
     run_menu(1, &keys(&["UP", "DOWN", "SPACE"]), &names, [true; 5]);
+    run_menu(3, &keys(&["UP", "DOWN", "UP", "SPACE"]), &names, [true; 5]);
+    run_menu(3, &keys(&["ESCAPE"]), &names, [true; 5]);
     run_menu(
         2,
         &keys(&["UP", "UP", "DOWN", "DOWN", "SPACE"]),

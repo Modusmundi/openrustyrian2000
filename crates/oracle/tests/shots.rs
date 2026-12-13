@@ -126,6 +126,10 @@ fn player_shot_create_matches() {
                     if tweak.3 % 5 == 0 {
                         w.circlesize = tweak.4;
                     }
+                    if tweak.4 % 3 == 0 {
+                        // Tyrian 2000's Flying Punch trail: only the centre tile.
+                        w.trail = 198;
+                    }
                 }
                 for p in g.player.player.iter_mut() {
                     p.delta_x_shot_move = deltas.0 % 1000;
@@ -296,7 +300,7 @@ fn player_shot_move_and_draw_matches() {
         prop_oneof![0i32..MAX_PWEAPON as i32 - 1, Just(MAX_PWEAPON as i32 - 1)],
         any_shot(),
         prop::sample::select(vec![0i16, 101, 105]),
-        prop_oneof![Just(255u8), Just(98u8), 0u8..53],
+        prop_oneof![Just(255u8), Just(98u8), Just(198u8), 0u8..54],
         (prop_oneof![Just(0u8), 1u8..=100], 1u8..4, 1u8..6),
         (0u8..3, -40i16..320, -40i16..220),
         (0u8..4, any::<u16>()),
@@ -468,4 +472,43 @@ fn mirror_round_trip() {
     }
     s.store_to_c();
     assert_eq!(diff::load::<State>(), s);
+}
+
+/// Every Tyrian 2000 weapon that uses the Flying Punch trail (198), and a
+/// sample of the second bank's weapons, fired from every multi position of
+/// a bay: the trail stays only on the centre tile.
+#[test]
+fn player_shot_create_matches_on_tyrian_2000_weapons() {
+    let mut d = Diff::new();
+    d.game.restore(diff::fixture("demo-cycle", 500));
+    d.store_to_c();
+    let weapons: Vec<u16> = d
+        .game
+        .episodes
+        .weapons
+        .iter()
+        .enumerate()
+        .filter(|&(i, w)| w.trail == 198 || (i > 1000 && i % 101 == 0))
+        .map(|(i, _)| i as u16)
+        .collect();
+    assert!(
+        weapons
+            .iter()
+            .any(|&i| d.game.episodes.weapons[usize::from(i)].trail == 198),
+        "the data has a weapon with trail 198"
+    );
+    for &wp in &weapons {
+        for multi_pos in 0..=8u8 {
+            let g = &mut d.game;
+            g.config.shot_multi_pos[0] = multi_pos;
+            g.shots.shot_avail = [0; MAX_PWEAPON];
+            g.config.store_to_c();
+            g.shots.store_to_c();
+            // SAFETY: plain C call on fixture state.
+            let c = unsafe { b::player_shot_create(1, 0, 150, 160, 150, 160, wp, 1) };
+            let r = sh::player_shot_create(&mut d.game, 1, 0, 150, 160, 150, 160, wp, 1);
+            assert_eq!(c, r, "weapon {wp} position {multi_pos}");
+            check(&d).unwrap_or_else(|e| panic!("weapon {wp} position {multi_pos}: {e}"));
+        }
+    }
 }
