@@ -4052,7 +4052,7 @@ notes = ""
 c = "shots.c::player_shot_move_and_draw"
 c_sha = "f657fc8410ec"
 rust = "rustyrian_core::shots::player_shot_move_and_draw"
-status = "stale"
+status = "verified"
 verify = ["diff:shots::player_shot_move_and_draw_matches", "diff:shots::player_shot_move_and_draw_special_past_table_has_no_radius"]
 notes = "R10 guard (D-UB-SHOTS-2): a special frame past the 151-entry OPTION_SHAPES table gets radius 0 instead of reading outside the table"
 
@@ -4060,8 +4060,8 @@ notes = "R10 guard (D-UB-SHOTS-2): a special frame past the 151-entry OPTION_SHA
 c = "shots.c::player_shot_create"
 c_sha = "cc976b41edce"
 rust = "rustyrian_core::shots::player_shot_create"
-status = "stale"
-verify = ["diff:shots::player_shot_create_matches"]
+status = "verified"
+verify = ["diff:shots::player_shot_create_matches", "diff:shots::player_shot_create_matches_on_tyrian_2000_weapons"]
 notes = "multi positions past 8 reproduce C's adjacent-field reads (D-UB-SHOTS-1)"
 
 [[fn]]
@@ -4390,8 +4390,8 @@ notes = ""
 c = "tyrian2.c::JE_main"
 c_sha = "68202167a191"
 rust = "rustyrian_core::tyrian2::je_main"
-status = "stale"
-verify = ["diff:tyrian2::je_main_stops_a_demo_on_input", "diff:tyrian2::je_main_plays_demo_1", "diff:tyrian2::je_main_plays_demo_2", "diff:tyrian2::je_main_plays_demo_3", "diff:tyrian2::je_main_plays_demo_4", "diff:tyrian2::je_main_plays_demo_5", "diff:tyrian2::je_main_plays_one_player", "diff:tyrian2::je_main_plays_two_player_and_arcade", "diff:tyrian2::je_main_ends_a_level", "diff:tyrian2::je_main_runs_level_features", "diff:tyrian2::je_main_ends_quiet_levels", "diff:tyrian2::je_main_quits_and_ends_bonus_levels", "diff:tyrian2::je_main_plays_galaga", "diff:tyrian2::je_main_plays_episode_4_and_random_enemy_2", "diff:tyrian2::je_main_game_over"]
+status = "verified"
+verify = ["diff:tyrian2::je_main_stops_a_demo_on_input", "diff:tyrian2::je_main_plays_demo_1", "diff:tyrian2::je_main_plays_demo_2", "diff:tyrian2::je_main_plays_demo_3", "diff:tyrian2::je_main_plays_demo_4", "diff:tyrian2::je_main_plays_demo_5", "diff:tyrian2::je_main_plays_one_player", "diff:tyrian2::je_main_plays_two_player_and_arcade", "diff:tyrian2::je_main_ends_a_level", "diff:tyrian2::je_main_runs_level_features", "diff:tyrian2::je_main_ends_quiet_levels", "diff:tyrian2::je_main_quits_and_ends_bonus_levels", "diff:tyrian2::je_main_plays_galaga", "diff:tyrian2::je_main_plays_episode_4_and_random_enemy_2", "diff:tyrian2::je_main_game_over", "diff:tyrian2::je_main_plays_timed_battle"]
 waived_lines = [{ line = 1116, reason = "netplay level end (reallyEndLevel): netplay-crossplay stops mid-level" }, { line = 2074, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2085, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2086, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2124, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2125, reason = "netplay pause request: netplay-crossplay sends none" }, { line = 2128, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2129, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2130, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2131, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2132, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2133, reason = "netplay in-game menu request: netplay-crossplay sends none" }, { line = 2136, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2137, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2138, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2139, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2140, reason = "netplay skip-level request: netplay-crossplay sends none" }, { line = 2143, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2144, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2145, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2146, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2147, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2148, reason = "netplay Nort ship request: netplay-crossplay sends none" }, { line = 2154, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2155, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2157, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2158, reason = "netplay desync text: the netplay-crossplay peers stay synchronized" }, { line = 2226, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2227, reason = "unreachable: nothing assigns waitToEndLevel" }, { line = 2228, reason = "unreachable: nothing assigns waitToEndLevel" }]
 notes = "R9: labels start_level, start_level_first, level_loop as MainLabel. Netplay: the netplay seed, item reload and per-frame state exchange are covered by `cargo xtask coverage` playing netplay-crossplay (C player 1 against Rust player 2 with equal sim digests, as `cargo xtask crossplay` checks); its request branches (pause, in-game menu, skip level, Nort ship), the desync text and the netplay level end stay waived. D-UB-TYRIAN2-4: eventLoc 0 after a jump to the first event starts again from event 1; a kill by the Zinglon beam (no shooting player) scores for nobody; an enemy flag number outside 1..=10 sets nothing"
 
@@ -4407,8 +4407,8 @@ notes = ""
 c = "tyrian2.c::JE_loadMap"
 c_sha = "2561e2a83d48"
 rust = "rustyrian_core::tyrian2::je_load_map"
-status = "stale"
-verify = ["diff:tyrian2::je_load_map_loads_every_level_of_episode_1", "diff:tyrian2::je_load_map_loads_every_level_of_episode_2", "diff:tyrian2::je_load_map_loads_every_level_of_episode_3", "diff:tyrian2::je_load_map_loads_every_level_of_episode_4", "diff:tyrian2::je_load_map_runs_script_commands", "diff:tyrian2::je_load_map_shows_texts_and_pictures", "diff:tyrian2::je_load_map_enters_the_item_screen", "diff:tyrian2::je_load_map_ends_an_episode", "diff:tyrian2::je_load_map_refuses_invalid_level_data", "diff:tyrian2::je_load_map_bounds_script_tables", "diff:tyrian2::je_load_map_pans_right_within_the_screen"]
+status = "verified"
+verify = ["diff:tyrian2::je_load_map_loads_every_level_of_episode_1", "diff:tyrian2::je_load_map_loads_every_level_of_episode_2", "diff:tyrian2::je_load_map_loads_every_level_of_episode_3", "diff:tyrian2::je_load_map_loads_every_level_of_episode_4", "diff:tyrian2::je_load_map_runs_script_commands", "diff:tyrian2::je_load_map_shows_texts_and_pictures", "diff:tyrian2::je_load_map_enters_the_item_screen", "diff:tyrian2::je_load_map_ends_an_episode", "diff:tyrian2::je_load_map_refuses_invalid_level_data", "diff:tyrian2::je_load_map_bounds_script_tables", "diff:tyrian2::je_load_map_pans_right_within_the_screen", "diff:tyrian2::je_load_map_loads_every_level_of_episode_5", "diff:tyrian2::je_load_map_runs_timed_battle_commands"]
 notes = "R10 input boundary for level and episode-script data: D-UB-TYRIAN2-1 (level file: enemy count 1..=40, enemy records, event indices, skip and jump targets, map bytes), D-UB-TYRIAN2-2 (script tables: next-level choices, shop rows, palette numbers, level numbers), D-UB-TYRIAN2-3 (pan-right last-row byte)"
 
 [[fn]]
@@ -4424,7 +4424,7 @@ notes = ""
 c = "tyrian2.c::titleScreen"
 c_sha = "dca29c955dd6"
 rust = "rustyrian_core::tyrian2::title_screen"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::title_screen_matches"]
 waived_lines = [{ line = 3510, reason = "default case of the menu-item switch: selectedIndex is always one of the seven items" }]
 notes = ""
@@ -4433,7 +4433,7 @@ notes = ""
 c = "tyrian2.c::newGame"
 c_sha = "0abf6373a2cc"
 rust = "rustyrian_core::tyrian2::new_game"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::new_game_matches"]
 notes = ""
 
@@ -4441,7 +4441,7 @@ notes = ""
 c = "tyrian2.c::newSuperArcadeGame"
 c_sha = "3ae8d7b8f180"
 rust = "rustyrian_core::tyrian2::new_super_arcade_game"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::new_super_arcade_game_matches"]
 notes = ""
 
@@ -4449,7 +4449,7 @@ notes = ""
 c = "tyrian2.c::newSuperTyrianGame"
 c_sha = "a96a2c408c6a"
 rust = "rustyrian_core::tyrian2::new_super_tyrian_game"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::new_super_tyrian_game_matches"]
 notes = ""
 
@@ -4489,7 +4489,7 @@ notes = ""
 c = "tyrian2.c::JE_makeEnemy"
 c_sha = "b10e29d1f805"
 rust = "rustyrian_core::tyrian2::je_make_enemy"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::je_new_enemy_matches_on_every_enemy_record", "diff:tyrian2::je_create_new_event_enemy_matches"]
 notes = "eDatI comes from level event data (eventdat + enemyTypeOfs) and indexes enemyDat[0..=850] unchecked, as in C; the R10 check belongs at the input boundary, JE_loadMap (wave 4b), which must reject event data that yields an index above ENEMY_NUM"
 
@@ -4497,7 +4497,7 @@ notes = "eDatI comes from level event data (eventdat + enemyTypeOfs) and indexes
 c = "tyrian2.c::JE_createNewEventEnemy"
 c_sha = "dc54688a51ac"
 rust = "rustyrian_core::tyrian2::je_create_new_event_enemy"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::je_create_new_event_enemy_matches", "diff:tyrian2::je_create_new_event_enemy_every_branch"]
 notes = ""
 
@@ -4521,7 +4521,7 @@ notes = ""
 c = "tyrian2.c::JE_eventSystem"
 c_sha = "29577510b4f1"
 rust = "rustyrian_core::tyrian2::je_event_system"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::je_event_system_matches_on_synthetic_events", "diff:tyrian2::je_event_system_runs_every_shipped_event"]
 notes = "Level event data indexes fixed tables unchecked, as in C (shapeFile via event 5, globalFlags via 61, smoothies/smoothie_data via 64, newPL via 19/20/27/55/75, eventRec via 75's skip); every shipped level's values are in range (je_event_system_runs_every_shipped_event). The R10 checks belong at the input boundary, JE_loadMap"
 
@@ -4545,7 +4545,7 @@ notes = ""
 c = "tyrian2.c::draw_boss_bar"
 c_sha = "44d38c252b68"
 rust = "rustyrian_core::tyrian2::draw_boss_bar"
-status = "stale"
+status = "verified"
 verify = ["diff:tyrian2::draw_boss_bar_matches"]
 notes = ""
 
@@ -4585,7 +4585,7 @@ notes = ""
 c = "varz.c::JE_tyrianHalt"
 c_sha = "ccdd0f7d90c3"
 rust = "rustyrian_core::varz::je_tyrian_halt"
-status = "stale"
+status = "verified"
 verify = ["diff:network::je_tyrian_halt_matches"]
 notes = ""
 
@@ -4609,7 +4609,7 @@ notes = "armor/shield pointers are the fields of player[p] (R8)"
 c = "varz.c::JE_setupExplosion"
 c_sha = "690adeb175db"
 rust = "rustyrian_core::varz::je_setup_explosion"
-status = "stale"
+status = "verified"
 verify = ["diff:varz::je_setup_explosion_matches", "diff:varz::je_player_damage_matches", "diff:varz::explosion_types_outside_the_table_set_nothing"]
 notes = "D-UB-VARZ-1: explosion types without a table entry"
 
@@ -4633,7 +4633,7 @@ notes = ""
 c = "varz.c::JE_playerDamage"
 c_sha = "abd29b3be465"
 rust = "rustyrian_core::varz::je_player_damage"
-status = "stale"
+status = "verified"
 verify = ["diff:varz::je_player_damage_matches"]
 notes = "Player pointer is the index p (R8)"
 

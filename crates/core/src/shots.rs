@@ -260,7 +260,7 @@ pub fn player_shot_move_and_draw(g: &mut Game, shot_id: i32, out: &mut PlayerSho
     if shot.shot_trail != 255 {
         let (x, y, trail) = (shot.shot_x, shot.shot_y, i16::from(shot.shot_trail));
         let (xm, ym) = (shot.shot_xm, shot.shot_ym);
-        if trail == 98 {
+        if trail == 98 || trail == 198 {
             crate::varz::je_setup_explosion(
                 g,
                 add_i32(x, -i32::from(xm)),
@@ -512,6 +512,11 @@ pub fn player_shot_create(
         }
 
         shot.shot_trail = weapon.trail;
+
+        // Tyrian 2000: trail 198 gives only the Flying Punch's center tile a trail.
+        if shot.shot_trail == 198 && g.config.shot_multi_pos[bay_i] > 1 {
+            shot.shot_trail = 255;
+        }
 
         if w.attack > 99 && w.attack < 250 {
             shot.chain_reaction = w.attack - 100;
