@@ -55,7 +55,7 @@ jobs:
           libxkbcommon-dev libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev
           libdbus-1-dev libudev-dev
       - run: rustup target add "$TARGET"
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-auditable
       - name: Build (macOS architectures)
@@ -277,7 +277,7 @@ jobs:
         run: |
           ls -l dist
           test "$(find dist -name 'openrustyrian2000-*' | wc -l)" -eq 5
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-cyclonedx,git-cliff
       - name: SBOM
